@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { LAYERS, planeSize } from './layers.js';
+import { LAYERS, planeSize, visibleSize } from './layers.js';
 import { frameFor } from './framing.js';
+import { placeholderTexture, titleTexture } from './art.js';
 
 const FOV = 36;
+const TITLE_SPAN = 0.88; // share of screen width the JHOMAR letters fill
 
 export function createHero(canvas, opts = {}) {
   const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
@@ -23,11 +25,18 @@ export function createHero(canvas, opts = {}) {
     mesh.renderOrder = i;
     scene.add(mesh);
     meshes.set(layer.name, mesh);
-    const tex = opts.textures?.[layer.name];
-    if (tex) return Promise.resolve(applyTexture(mat, tex));
+    const placeholder = opts.placeholder ?? placeholderTexture;
+    if (layer.name === 'title') {
+      const t = (opts.title ?? titleTexture)();
+      if (t) applyTexture(mat, t);
+      return Promise.resolve();
+    }
     return loader.loadAsync(layer.src).then(
       t => applyTexture(mat, t),
-      () => {} // missing art: keep the placeholder colour
+      () => { // missing art: drawn stand-in, or the flat colour if canvas is unavailable
+        const t = placeholder(layer.name);
+        if (t) applyTexture(mat, t);
+      }
     );
   });
 
@@ -43,8 +52,17 @@ export function createHero(canvas, opts = {}) {
     state.restZ = f.cameraZ;
     camera.position.set(f.offsetX, f.offsetY, f.cameraZ);
     for (const l of LAYERS) {
+      const mesh = meshes.get(l.name);
+      if (l.name === 'title') {
+        // Fit the title to screen width (letters span 80% of the texture) at 36% from the top.
+        const v = visibleSize(l.z, f.cameraZ, FOV, aspect);
+        const w = (v.w * TITLE_SPAN) / 0.8;
+        mesh.scale.set(w, w / (16 / 9), 1);
+        mesh.position.y = v.h * (0.5 - 0.36);
+        continue;
+      }
       const s = planeSize(l.z, f.cameraZ, FOV, aspect);
-      meshes.get(l.name).scale.set(s.w, s.h, 1);
+      mesh.scale.set(s.w, s.h, 1);
     }
     renderer.setSize(w, h, false);
     hooks.forEach(fn => fn.resize?.(state));

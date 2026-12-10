@@ -1,1 +1,59 @@
 import './styles.css';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { createHero } from './hero/scene.js';
+import { cameraRig, overlayAt, tiltFrom } from './hero/motion.js';
+import { createLeaves, createMist, leafCount } from './hero/leaves.js';
+
+gsap.registerPlugin(ScrollTrigger);
+
+const heroEl = document.getElementById('hero');
+const canvas = document.getElementById('hero-canvas');
+const overlay = heroEl.querySelector('.hero-overlay');
+
+function startThreeHero() {
+  const hero = createHero(canvas);
+  const isMobile = matchMedia('(max-width: 768px)').matches;
+  const n = leafCount(isMobile);
+  hero.use(cameraRig());
+  hero.use(createMist(hero.scene));
+  hero.use(createLeaves(hero.scene, Math.round(n / 3), { zMin: -14, zMax: -7, renderOrder: 4.5 }));
+  hero.use(createLeaves(hero.scene, n - Math.round(n / 3), { zMin: -5, zMax: 4, renderOrder: 100 }));
+
+  const fit = () => hero.resize(heroEl.clientWidth, heroEl.clientHeight);
+  fit();
+
+  // Intro: camera starts 3 units back and settles.
+  hero.state.intro = 3;
+  gsap.to(hero.state, { intro: 0, duration: 1.6, ease: 'power3.out' });
+
+  ScrollTrigger.create({
+    trigger: heroEl,
+    start: 'top top',
+    end: '+=150%',
+    pin: true,
+    scrub: true,
+    onUpdate: s => {
+      hero.setProgress(s.progress);
+      const o = overlayAt(s.progress);
+      overlay.style.opacity = o.opacity;
+      overlay.style.filter = o.blurPx ? `blur(${o.blurPx}px)` : '';
+      overlay.style.pointerEvents = o.opacity < 0.05 ? 'none' : '';
+      canvas.style.opacity = s.progress > 0.8 ? 1 - (s.progress - 0.8) / 0.2 : 1;
+    },
+  });
+
+  if (matchMedia('(pointer: fine)').matches) {
+    heroEl.addEventListener('pointermove', e => {
+      const t = tiltFrom(e.clientX, e.clientY, innerWidth, innerHeight);
+      hero.setTilt(t.x, t.y);
+    }, { passive: true });
+    heroEl.addEventListener('pointerleave', () => hero.setTilt(0, 0), { passive: true });
+  }
+
+  return { hero, fit };
+}
+
+const { hero, fit } = startThreeHero();
+addEventListener('resize', fit, { passive: true });
+hero.start();

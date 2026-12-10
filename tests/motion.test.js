@@ -1,0 +1,27 @@
+import { test, expect } from 'vitest';
+import { cameraZAt, overlayAt, tiltFrom } from '../src/hero/motion.js';
+
+test('camera z follows progress, clamped', () => {
+  expect(cameraZAt(0, 10)).toBe(10);
+  expect(cameraZAt(1, 10)).toBe(-3);
+  expect(cameraZAt(2, 10)).toBe(-3);
+  expect(cameraZAt(-1, 10)).toBe(10);
+  expect(cameraZAt(0.5, 10)).toBeLessThan(10);
+  expect(cameraZAt(0.5, 10)).toBeGreaterThan(-3);
+});
+
+test('overlay fades out by 0.4', () => {
+  expect(overlayAt(0)).toEqual({ opacity: 1, blurPx: 0 });
+  expect(overlayAt(0.4).opacity).toBe(0);
+  expect(overlayAt(0.4).blurPx).toBe(8);
+  expect(overlayAt(0.2).opacity).toBeCloseTo(0.5);
+  expect(overlayAt(1).opacity).toBe(0);
+});
+
+test('tilt is zero at centre and max at edges', () => {
+  const c = tiltFrom(50, 50, 100, 100);
+  expect(Math.abs(c.x)).toBe(0);
+  expect(Math.abs(c.y)).toBe(0);
+  expect(Math.abs(tiltFrom(100, 50, 100, 100).y)).toBeCloseTo(0.04);
+  expect(Math.abs(tiltFrom(50, 0, 100, 100).x)).toBeCloseTo(0.04);
+});

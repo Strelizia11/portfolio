@@ -1,0 +1,82 @@
+import * as THREE from 'three';
+
+export function leafCount(isMobile) {
+  return isMobile ? 40 : 120;
+}
+
+export function stepLeaf(leaf, dt, bounds) {
+  const rot = leaf.rot + leaf.spin * dt;
+  let y = leaf.y - leaf.vy * dt;
+  const x = leaf.x + Math.sin(rot) * 0.4 * dt;
+  if (y < bounds.bottom) y = bounds.top;
+  return { ...leaf, x, y, rot };
+}
+
+function mapleTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  g.translate(32, 32);
+  g.fillStyle = '#c8231b';
+  g.beginPath();
+  // five-lobed maple silhouette
+  for (let i = 0; i <= 10; i++) {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5;
+    const r = i % 2 === 0 ? 28 : 11;
+    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  g.closePath();
+  g.fill();
+  g.fillRect(-1, 10, 2, 20);
+  return new THREE.CanvasTexture(c);
+}
+
+// Scene hook: instanced falling maple leaves within a depth band.
+// Layers never write depth, so renderOrder must place the band between the right layers.
+export function createLeaves(scene, count, { zMin = -5, zMax = 4, renderOrder = 100 } = {}) {
+  const tex = mapleTexture();
+  if (tex) tex.colorSpace = THREE.SRGBColorSpace;
+  const mat = new THREE.MeshBasicMaterial({ map: tex, color: tex ? '#ffffff' : '#c8231b', transparent: true, side: THREE.DoubleSide, depthWrite: false });
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.35, 0.35), mat, count);
+  mesh.renderOrder = renderOrder;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  const rand = (a, b) => a + Math.random() * (b - a);
+  let leaves = Array.from({ length: count }, () => ({
+    x: rand(-14, 14), y: rand(-8, 10), z: rand(zMin, zMax), vy: rand(0.4, 1.1), spin: rand(-1.5, 1.5), rot: rand(0, 6.28),
+  }));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
+  const bounds = { top: 10, bottom: -8 };
+  return {
+    update(dt) {
+      leaves = leaves.map((l, i) => {
+        const n = stepLeaf(l, dt, bounds);
+        e.set(n.rot * 0.7, n.rot, n.rot * 0.3);
+        mesh.setMatrixAt(i, m.compose(p.set(n.x, n.y, n.z), q.setFromEuler(e), s));
+        return n;
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+    },
+  };
+}
+
+// Scene hook: two soft cream mist planes drifting sideways between layers.
+export function createMist(scene) {
+  // renderOrder 2.5: between sun and title; 4.5: between trees and portrait
+  const planes = [[-20, 2.5], [-8, 4.5]].map(([z, order], i) => {
+    const mat = new THREE.MeshBasicMaterial({ color: '#efe2cc', transparent: true, opacity: 0.18, depthWrite: false });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 6), mat);
+    mesh.position.set(0, -3 + i * 1.5, z);
+    mesh.renderOrder = order;
+    scene.add(mesh);
+    return mesh;
+  });
+  let t = 0;
+  return {
+    update(dt) {
+      t += dt;
+      planes.forEach((m, i) => { m.position.x = Math.sin(t * 0.1 + i * 2) * 3; });
+    },
+  };
+}
