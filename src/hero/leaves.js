@@ -55,9 +55,15 @@ export function createLeaves(scene, count, { zMin = -5, zMax = 4, renderOrder = 
 
 // Scene hook: two soft cream mist planes drifting sideways between layers.
 export function createMist(scene) {
+  // Soft top and bottom (a 1x64 sine ramp), so a band never shows a hard line.
+  const fade = new THREE.DataTexture(
+    Uint8Array.from({ length: 64 * 4 }, (_, k) => (k % 4 === 3 ? 255 : Math.round(255 * Math.sin((Math.PI * (Math.floor(k / 4) + 0.5)) / 64)))),
+    1, 64
+  );
+  fade.needsUpdate = true;
   // renderOrder 2.5: between trees and sun; 4.5: between title and portrait
   const planes = [[-23, 2.5], [-9, 4.5]].map(([z, order], i) => {
-    const mat = new THREE.MeshBasicMaterial({ color: '#efe2cc', transparent: true, opacity: 0.1, depthWrite: false });
+    const mat = new THREE.MeshBasicMaterial({ color: '#efe2cc', alphaMap: fade, transparent: true, opacity: 0.1, depthWrite: false });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 6), mat);
     mesh.position.set(0, -3 + i * 1.5, z);
     mesh.renderOrder = order;

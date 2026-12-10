@@ -91,54 +91,6 @@ export function shade(hex, amt) {
 
 export const MAPLE = ['#6e1610', '#8c1f14', '#a8291a', '#c0391f', '#d14b26', '#de6631', '#e8874a'];
 
-// A clump of foliage: leaves scattered in an ellipse, dark at the back/bottom, lit toward top-left.
-export function foliage(g, R, cx, cy, rx, ry, { count = 120, size = 14, palette = MAPLE, light = 1 } = {}) {
-  const leaves = [];
-  for (let i = 0; i < count; i++) {
-    const a = R() * TAU, d = Math.sqrt(R());
-    const x = cx + Math.cos(a) * rx * d, y = cy + Math.sin(a) * ry * d;
-    const lit = (cy - y) / ry * 0.5 + (cx - x) / rx * 0.25 + (R() - 0.5) * 0.8; // -1 dark .. +1 lit
-    leaves.push({ x, y, lit });
-  }
-  leaves.sort((p, q) => p.lit - q.lit);
-  for (const l of leaves) {
-    const idx = Math.max(0, Math.min(palette.length - 1, Math.round(((l.lit * light + 1) / 2) * (palette.length - 1))));
-    const s = leafSprite(palette[idx]);
-    if (!s) return;
-    const sz = size * (0.7 + R() * 0.6);
-    g.save();
-    g.translate(l.x, l.y);
-    g.rotate(R() * TAU);
-    g.drawImage(s, -sz * 1.1, -sz * 1.1, sz * 2.2, sz * 2.2);
-    g.restore();
-  }
-}
-
-// Tapered, gently curving branch; recurses and returns the twig tips for foliage.
-export function branch(g, R, x, y, angle, len, width, depth, color = '#1d1411', tips = []) {
-  const bend = (R() - 0.5) * 0.5;
-  const ex = x + Math.cos(angle) * len, ey = y + Math.sin(angle) * len;
-  const mx = x + Math.cos(angle + bend) * len * 0.5, my = y + Math.sin(angle + bend) * len * 0.5;
-  const steps = Math.max(6, Math.round(len / 6));
-  g.strokeStyle = color; g.lineCap = 'round';
-  let px = x, py = y;
-  for (let i = 1; i <= steps; i++) {
-    const t = i / steps, u = 1 - t;
-    const qx = u * u * x + 2 * u * t * mx + t * t * ex, qy = u * u * y + 2 * u * t * my + t * t * ey;
-    g.lineWidth = Math.max(1, width * (1 - t * 0.55));
-    g.beginPath(); g.moveTo(px, py); g.lineTo(qx, qy); g.stroke();
-    px = qx; py = qy;
-  }
-  if (depth <= 0) { tips.push([ex, ey]); return tips; }
-  const kids = 2 + (R() < 0.45 ? 1 : 0);
-  for (let k = 0; k < kids; k++) {
-    const a = angle + (k - (kids - 1) / 2) * (0.5 + R() * 0.3) + (R() - 0.5) * 0.3;
-    branch(g, R, ex, ey, a, len * (0.62 + R() * 0.18), width * 0.6, depth - 1, color, tips);
-  }
-  return tips;
-}
-
-// Karst spire: irregular rounded tower with ledges, lit from the left, base dissolving into mist.
 export function peak(g, R, cx, baseY, topY, w, color, mist) {
   const h = baseY - topY, N = 14;
   const lean = (R() - 0.5) * w * 0.3, cap = w * (0.04 + R() * 0.05);
@@ -192,42 +144,6 @@ export function peak(g, R, cx, baseY, topY, w, color, mist) {
   g.restore();
 }
 
-// Rolling ridge across the frame, filled down to the bottom, with mist rising off its crest.
-export function ridge(g, R, W, H, y, amp, color, mistColor) {
-  g.beginPath();
-  g.moveTo(-W * 0.3, H * 1.3);
-  const ph = R() * 10;
-  for (let x = -W * 0.3; x <= W * 1.3; x += W / 40) {
-    g.lineTo(x, y + Math.sin(x / W * 7 + ph) * amp * 0.6 + Math.sin(x / W * 17 + ph * 2) * amp * 0.3 + (R() - 0.5) * amp * 0.2);
-  }
-  g.lineTo(W * 1.3, H * 1.3);
-  g.closePath();
-  const gr = g.createLinearGradient(0, y - amp, 0, y + H * 0.25);
-  gr.addColorStop(0, color); gr.addColorStop(1, shade(color, -0.3));
-  g.fillStyle = gr; g.fill();
-  const m = g.createLinearGradient(0, y - H * 0.08, 0, y + H * 0.04);
-  m.addColorStop(0, mistColor.replace('A', '0')); m.addColorStop(0.7, mistColor.replace('A', '.55')); m.addColorStop(1, mistColor.replace('A', '0'));
-  g.fillStyle = m; g.fillRect(-W * 0.3, y - H * 0.08, W * 1.6, H * 0.12);
-}
-
-// Dark faceted rock mass from a list of outline points.
-export function rock(g, R, pts, base = '#2a2624', lit = '#4a443e') {
-  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  const outline = () => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); };
-  const grad = g.createLinearGradient(x0, y0, x1, y1);
-  grad.addColorStop(0, lit); grad.addColorStop(0.55, base); grad.addColorStop(1, shade(base, -0.35));
-  outline(); g.fillStyle = grad; g.fill();
-  g.save(); outline(); g.clip();
-  g.strokeStyle = 'rgba(120,110,100,.18)'; g.lineWidth = Math.max(1.5, (x1 - x0) * 0.006);
-  for (let i = 0; i < 18; i++) {
-    const x = x0 + R() * (x1 - x0), y = y0 + R() * (y1 - y0);
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R() - 0.3) * (x1 - x0) * 0.25, y + R() * (y1 - y0) * 0.2); g.stroke();
-  }
-  g.restore();
-}
-
-// Fine film grain so flat fills read as painted paper rather than vector.
 export function grain(g, W, H, R, alpha = 0.05) {
   const n = document.createElement('canvas');
   n.width = n.height = 128;

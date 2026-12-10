@@ -34,6 +34,7 @@ export function createHero(canvas, opts = {}) {
     mesh.visible = true;
     const t = placeholder(layer.name, frameScale(layer.z));
     if (t) applyTexture(mesh.material, t);
+    else if (layer !== LAYERS[0]) mesh.visible = false; // only the back plate may fall back to flat colour
   };
 
   const loads = LAYERS.map((layer, i) => {

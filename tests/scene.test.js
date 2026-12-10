@@ -25,6 +25,13 @@ test('missing image uses the drawn placeholder when available', async () => {
   expect(hero.meshes.get('trees').material.map).toBe(tex);
 });
 
+test('a front layer that fails with nothing to draw is hidden, not a flat block', async () => {
+  const hero = createHero(canvas, { renderer: fakeRenderer, loader: failLoader, placeholder: () => null });
+  await hero.ready;
+  expect(hero.meshes.get('trees').visible).toBe(false);
+  expect(hero.meshes.get('sky').visible).toBe(true); // the back plate keeps its flat colour
+});
+
 test('title is drawn in code, never loaded', async () => {
   const tex = new THREE.Texture();
   const loaded = [];
@@ -45,11 +52,12 @@ test('resize recomputes framing', () => {
 test('planes scale with viewport aspect (no stretch)', () => {
   const hero = createHero(canvas, { renderer: fakeRenderer, loader: failLoader });
   hero.resize(1280, 800);
+  const art = LAYERS.find(l => l.name === 'trees').artAspect;
   const s = hero.meshes.get('trees').scale;
-  expect(s.x / s.y).toBeCloseTo(16 / 9);
+  expect(s.x / s.y).toBeCloseTo(art);
   hero.resize(375, 812);
   const t = hero.meshes.get('trees').scale;
-  expect(t.x / t.y).toBeCloseTo(16 / 9);
+  expect(t.x / t.y).toBeCloseTo(art);
 });
 
 test('title fits screen width on any aspect', () => {

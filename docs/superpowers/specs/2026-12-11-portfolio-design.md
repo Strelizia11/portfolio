@@ -108,11 +108,16 @@ static `dist/` folder deployable to Vercel/Netlify/GitHub Pages.
 
 ## Source art (updated by Jhomar, 2026-12-11)
 
-The scenery is **painted in code at full resolution** (src/hero/paint.js, src/hero/art.js),
-using Jhomar's reference images (art-src/) as inspiration for style and composition, not
-used directly: they were too low-resolution and left white edges when cut out. Leaves are real
-Japanese-maple shapes. The portrait (art-src/portrait.png) is a placeholder for Jhomar's own photo,
-keyed with scripts/key-white.py --erode 2 so no light halo remains.
+The scenery is Jhomar's background painting (art-src/background.webp), **upscaled 4x with
+Real-ESRGAN (realesrgan-x4plus)** and **split into depth layers** by scripts/split-depth.py:
+a far plate (sky and peaks, with a soft haze fill where the near layer covers it) and a near
+layer (side maples, cliffs, valley floor), so the trees slide over the mountains as the camera
+moves. Layers made from the same picture leave no cut-out edge. A mirrored, defocused copy of
+the top-left maple is the foreground branch. The code-painted scenery (Jhomar: "not natural")
+is kept only as the far plate's fallback. art-src/prompts.md holds prompts for regenerating the
+scenery as separate high-resolution layers, if Jhomar wants new art later.
+The portrait (art-src/portrait.png) is a placeholder for Jhomar's own photo, keyed with
+scripts/key-white.py --erode 2 so no light halo remains.
 
 ### Earlier decision (superseded)
 

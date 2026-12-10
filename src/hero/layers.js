@@ -1,16 +1,18 @@
-// Back to front. A layer is one full-frame plane — painted in code (`drawn`, see art.js/paint.js)
-// or an image (`src`), cover-fit with bleed — or `pieces` placed in Canva frame coordinates: cx = centre x, y = top, h = height,
-// all as fractions of the 16:9 frame (width follows the image's own aspect).
+// Back to front. A layer is one full-frame plane: an image (`src`, cover-fit with bleed; its
+// aspect in `artAspect`), or a drawing (`drawn`) — or `pieces` placed in Canva frame
+// coordinates: cx = centre x, y = top, h = height, as fractions of the 16:9 frame.
+// sky and trees are the background painting split by depth (scripts/split-depth.py), so the
+// near trees slide over the far mountains as the camera moves.
 // `color` and the drawn placeholder in art.js stand in when art fails to load.
 export const LAYERS = [
-  { name: 'sky', z: -40, color: '#e9cfa6', drawn: true },
-  { name: 'mist', z: -32, color: '#d9b88c', drawn: true },
-  { name: 'trees', z: -26, color: '#a8452a', drawn: true },
+  { name: 'sky', z: -40, color: '#e9cfa6', src: '/art/bg-far.webp', artAspect: 3 / 2 },
+  { name: 'trees', z: -26, color: '#a8452a', src: '/art/bg-near.webp', artAspect: 3 / 2 },
   // disc centre sits at x 0.41, y 0.69 of the frame (the swipe widens the canvas to the right)
   { name: 'sun', z: -20, color: '#d10d0a', pieces: [{ draw: 'sun', cx: 0.454, y: 0.43, h: 0.52 }] },
   { name: 'title', z: -14, color: '#efe2cc', drawn: true },
   { name: 'portrait', z: -7, color: '#4a4440', pieces: [{ src: '/art/portrait.webp', cx: 0.5, y: 0.35, h: 0.84 }] },
-  { name: 'branches', z: -2, color: '#2a1510', drawn: true },
+  // the top-left maple mirrored and defocused; overhangs the top-right corner so no edge shows
+  { name: 'branches', z: -2, color: '#2a1510', pieces: [{ src: '/art/branch-front.webp', cx: 0.9, y: -0.09, h: 0.34 }] },
 ];
 
 export function visibleSize(z, cameraZ, fovDeg, aspect) {
