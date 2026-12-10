@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jhomar Salazar — Full Stack Developer</title>
   <meta name="description" content="Jhomar Salazar, full stack developer. From imagination into reality." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Cormorant+SC:wght@500;700&family=Montserrat:wght@300;800&family=Yuji+Syuku&display=swap" rel="stylesheet" />
 </head>
 <body>
   <header class="nav">
@@ -12,16 +15,58 @@
     <a href="#about">About</a>
     <a href="#contact">Contact</a>
   </header>
+
   <main>
-    <section id="hero">
+    <section id="hero" aria-label="Introduction">
       <canvas id="hero-canvas" aria-hidden="true"></canvas>
-      <div class="hero-overlay"></div>
+      <div class="hero-overlay">
+        <h1 class="sr-only">Jhomar Salazar</h1>
+        <p class="tagline">
+          <span class="tagline-top">From imagination</span>
+          <span class="tagline-bottom">Into <em>reality</em></span>
+        </p>
+        <div class="hero-intro">
+          <h2>Full stack developer</h2>
+          <p>I'm Jhomar Salazar. A creative eye, a full stack mindset, and a drive to build thoughtful digital experiences.</p>
+        </div>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#work">View my work</a>
+          <a class="btn" href="/resume.pdf" download>Download resume</a>
+        </div>
+      </div>
+      <aside class="side-tab" aria-label="A world of creation">
+        <span lang="ja">創造の世界</span>
+        <small>A world of creation</small>
+      </aside>
     </section>
-    <section id="work"></section>
-    <section id="about"></section>
-    <section id="contact"></section>
+
+    <section id="work" class="section">
+      <h2 class="section-title"><span lang="ja">作品</span> Work</h2>
+      <div class="work-grid"></div>
+    </section>
+
+    <section id="about" class="section">
+      <h2 class="section-title"><span lang="ja">自己紹介</span> About</h2>
+      <div class="about-body">
+        <p>I'm Jhomar Salazar, a full stack developer who cares as much about how a product feels as how it works. I build from database to interface, and I like turning rough ideas into things people enjoy using.</p>
+        <ul class="skills">
+          <li>JavaScript / TypeScript</li><li>React / Next.js</li><li>Node.js</li><li>SQL / PostgreSQL</li><li>Three.js</li><li>UI design</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="contact" class="section">
+      <h2 class="section-title"><span lang="ja">連絡</span> Contact</h2>
+      <p class="contact-lead">Have a project or a role in mind? Let's talk.</p>
+      <a class="contact-email" href="mailto:hello@example.com">hello@example.com</a>
+      <ul class="socials">
+        <li><a href="https://github.com/" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a></li>
+      </ul>
+    </section>
   </main>
-  <aside class="side-tab" aria-label="A world of creation"><span lang="ja">創造の世界</span><small>A world of creation</small></aside>
+
+
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

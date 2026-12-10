@@ -4,6 +4,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createHero } from './hero/scene.js';
 import { cameraRig, overlayAt, tiltFrom } from './hero/motion.js';
 import { createLeaves, createMist, leafCount } from './hero/leaves.js';
+import { renderProjects } from './sections/work.js';
+import { PROJECTS } from './content.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -54,6 +56,15 @@ function startThreeHero() {
   return { hero, fit };
 }
 
+renderProjects(PROJECTS, document.querySelector('.work-grid'));
+
+function revealSections() {
+  gsap.utils.toArray('.project-card, .section-title, .about-body, .contact-lead, .contact-email, .socials').forEach(el => {
+    gsap.from(el, { y: 24, opacity: 0, duration: 0.6, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 85%' } });
+  });
+}
+
 const { hero, fit } = startThreeHero();
+revealSections();
 addEventListener('resize', fit, { passive: true });
 hero.start();

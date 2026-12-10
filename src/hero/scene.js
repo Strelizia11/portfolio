@@ -54,11 +54,11 @@ export function createHero(canvas, opts = {}) {
     for (const l of LAYERS) {
       const mesh = meshes.get(l.name);
       if (l.name === 'title') {
-        // Fit the title to screen width (letters span 80% of the texture) at 36% from the top.
+        // Fit the title to screen width (letters span 80% of the texture), 36% from the top (24% on portrait).
         const v = visibleSize(l.z, f.cameraZ, FOV, aspect);
         const w = (v.w * TITLE_SPAN) / 0.8;
         mesh.scale.set(w, w / (16 / 9), 1);
-        mesh.position.y = v.h * (0.5 - 0.36);
+        mesh.position.y = v.h * (0.5 - (aspect < 1 ? 0.24 : 0.36)); // higher on portrait, clear of the tagline
         continue;
       }
       const s = planeSize(l.z, f.cameraZ, FOV, aspect);
