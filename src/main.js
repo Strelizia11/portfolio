@@ -6,6 +6,7 @@ import { cameraRig, overlayAt, tiltFrom } from './hero/motion.js';
 import { createLeaves, createMist, leafCount } from './hero/leaves.js';
 import { renderProjects } from './sections/work.js';
 import { PROJECTS } from './content.js';
+import { heroMode, hasWebGL, applyStaticHero } from './env.js';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -64,7 +65,28 @@ function revealSections() {
   });
 }
 
-const { hero, fit } = startThreeHero();
-revealSections();
-addEventListener('resize', fit, { passive: true });
-hero.start();
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function startStaticHero() {
+  applyStaticHero(heroEl);
+}
+
+if (heroMode({ webgl: hasWebGL(), reducedMotion }) === 'three') {
+  try {
+    const { hero, fit } = startThreeHero();
+    addEventListener('resize', fit, { passive: true });
+    // Render only while the hero is on screen and the tab is visible.
+    let onScreen = true;
+    const sync = () => (onScreen && !document.hidden ? hero.start() : hero.stop());
+    new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; sync(); }).observe(heroEl);
+    document.addEventListener('visibilitychange', sync);
+    sync();
+  } catch (err) {
+    console.warn('3D hero unavailable, using static hero', err);
+    startStaticHero();
+  }
+} else {
+  startStaticHero();
+}
+
+if (!reducedMotion) revealSections();
