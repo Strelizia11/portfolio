@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { test, expect, beforeEach } from 'vitest';
-import { createHero } from '../src/hero/scene.js';
+import { createHero, INTRO_Z } from '../src/hero/scene.js';
 import { LAYERS } from '../src/hero/layers.js';
 import { frameFor } from '../src/hero/framing.js';
 import { visibleSize } from '../src/hero/layers.js';
@@ -59,5 +59,18 @@ test('title fits screen width on any aspect', () => {
     const z = LAYERS.find(l => l.name === 'title').z;
     const v = visibleSize(z, frameFor(w / h).cameraZ, 36, w / h);
     expect(hero.meshes.get('title').scale.x * 0.8).toBeLessThanOrEqual(v.w);
+  }
+});
+
+test('planes cover the frame from the intro start position (no edges during intro)', () => {
+  const hero = createHero(canvas, { renderer: fakeRenderer, loader: failLoader });
+  for (const [w, h] of [[1280, 800], [1920, 1080], [375, 812]]) {
+    hero.resize(w, h);
+    const a = w / h, startZ = frameFor(a).cameraZ + INTRO_Z;
+    for (const l of LAYERS.filter(l => l.name !== 'title')) {
+      const v = visibleSize(l.z, startZ, 36, a), s = hero.meshes.get(l.name).scale;
+      expect(s.x).toBeGreaterThanOrEqual(v.w);
+      expect(s.y).toBeGreaterThanOrEqual(v.h);
+    }
   }
 });

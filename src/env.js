@@ -15,4 +15,6 @@ export function hasWebGL() {
 export function applyStaticHero(heroEl) {
   heroEl.classList.add('hero--static');
   heroEl.querySelector('canvas')?.remove();
+  // The 3D title is gone, so show the real heading instead.
+  heroEl.querySelector('h1')?.classList.replace('sr-only', 'static-title');
 }

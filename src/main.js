@@ -1,11 +1,11 @@
 import './styles.css';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { createHero } from './hero/scene.js';
+import { createHero, INTRO_Z } from './hero/scene.js';
 import { cameraRig, overlayAt, tiltFrom } from './hero/motion.js';
 import { createLeaves, createMist, leafCount } from './hero/leaves.js';
-import { renderProjects } from './sections/work.js';
-import { PROJECTS } from './content.js';
+import { renderProjects, setResumeLink } from './sections/work.js';
+import { PROJECTS, RESUME_URL } from './content.js';
 import { heroMode, hasWebGL, applyStaticHero } from './env.js';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -27,7 +27,7 @@ function startThreeHero() {
   fit();
 
   // Intro: camera starts 3 units back and settles.
-  hero.state.intro = 3;
+  hero.state.intro = INTRO_Z;
   gsap.to(hero.state, { intro: 0, duration: 1.6, ease: 'power3.out' });
 
   ScrollTrigger.create({
@@ -58,6 +58,7 @@ function startThreeHero() {
 }
 
 renderProjects(PROJECTS, document.querySelector('.work-grid'));
+setResumeLink(document.querySelector('.hero-actions a[download]'), RESUME_URL);
 
 function revealSections() {
   gsap.utils.toArray('.project-card, .section-title, .about-body, .contact-lead, .contact-email, .socials').forEach(el => {
@@ -74,7 +75,8 @@ function startStaticHero() {
 if (heroMode({ webgl: hasWebGL(), reducedMotion }) === 'three') {
   try {
     const { hero, fit } = startThreeHero();
-    addEventListener('resize', fit, { passive: true });
+    // Observe the element, not window resize: ScrollTrigger re-sizes the pinned hero after the resize event.
+    new ResizeObserver(fit).observe(heroEl);
     // Render only while the hero is on screen and the tab is visible.
     let onScreen = true;
     const sync = () => (onScreen && !document.hidden ? hero.start() : hero.stop());

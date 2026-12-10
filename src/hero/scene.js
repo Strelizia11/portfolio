@@ -4,6 +4,7 @@ import { frameFor } from './framing.js';
 import { placeholderTexture, titleTexture } from './art.js';
 
 const FOV = 36;
+export const INTRO_Z = 3; // the load-in dolly starts this far behind the rest position
 const TITLE_SPAN = 0.88; // share of screen width the JHOMAR letters fill
 
 export function createHero(canvas, opts = {}) {
@@ -61,7 +62,8 @@ export function createHero(canvas, opts = {}) {
         mesh.position.y = v.h * (0.5 - (aspect < 1 ? 0.24 : 0.36)); // higher on portrait, clear of the tagline
         continue;
       }
-      const s = planeSize(l.z, f.cameraZ, FOV, aspect);
+      // Size for the intro start (farthest the camera goes) so no edge shows during the dolly.
+      const s = planeSize(l.z, f.cameraZ + INTRO_Z, FOV, aspect);
       mesh.scale.set(s.w, s.h, 1);
     }
     renderer.setSize(w, h, false);

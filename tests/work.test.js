@@ -1,5 +1,5 @@
 import { test, expect, beforeEach } from 'vitest';
-import { renderProjects } from '../src/sections/work.js';
+import { renderProjects, setResumeLink } from '../src/sections/work.js';
 
 let el;
 beforeEach(() => { el = document.createElement('div'); });
@@ -27,4 +27,16 @@ test('project text is not parsed as HTML', () => {
 test('missing links are omitted', () => {
   renderProjects([{ title: 'A', blurb: 'b', image: 'x.webp', tags: [] }], el);
   expect(el.querySelectorAll('.project-card a').length).toBe(0);
+});
+
+test('resume button is removed until a resume exists', () => {
+  el.innerHTML = '<a class="btn" href="#" download>Download resume</a>';
+  setResumeLink(el.querySelector('a'), '');
+  expect(el.querySelector('a')).toBeNull();
+});
+
+test('resume button points at the resume when set', () => {
+  el.innerHTML = '<a class="btn" href="#" download>Download resume</a>';
+  setResumeLink(el.querySelector('a'), '/resume.pdf');
+  expect(el.querySelector('a').getAttribute('href')).toBe('/resume.pdf');
 });

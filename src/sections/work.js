@@ -36,3 +36,9 @@ export function renderProjects(list, root) {
     root.append(card);
   }
 }
+
+export function setResumeLink(a, url) {
+  if (!a) return;
+  if (!url) return a.remove();
+  a.href = url;
+}
