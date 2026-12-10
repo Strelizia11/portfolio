@@ -6,7 +6,8 @@ export const LAYERS = [
   { name: 'sky', z: -40, color: '#e9cfa6', drawn: true },
   { name: 'mist', z: -32, color: '#d9b88c', drawn: true },
   { name: 'trees', z: -26, color: '#a8452a', drawn: true },
-  { name: 'sun', z: -20, color: '#c8231b', pieces: [{ draw: 'sun', cx: 0.43, y: 0.44, h: 0.52 }] },
+  // disc centre sits at x 0.41, y 0.69 of the frame (the swipe widens the canvas to the right)
+  { name: 'sun', z: -20, color: '#d10d0a', pieces: [{ draw: 'sun', cx: 0.454, y: 0.43, h: 0.52 }] },
   { name: 'title', z: -14, color: '#efe2cc', drawn: true },
   { name: 'portrait', z: -7, color: '#4a4440', pieces: [{ src: '/art/portrait.webp', cx: 0.5, y: 0.35, h: 0.84 }] },
   { name: 'branches', z: -2, color: '#2a1510', drawn: true },

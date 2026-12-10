@@ -23,6 +23,8 @@ function startThreeHero() {
   hero.use(createLeaves(hero.scene, Math.round(n / 3), { zMin: -14, zMax: -7, renderOrder: 4.5 }));
   hero.use(createLeaves(hero.scene, n - Math.round(n / 3), { zMin: -5, zMax: 4, renderOrder: 100 }));
 
+  document.fonts?.load('100px "Germania One"').then(() => hero.refreshTitle(), () => {});
+
   const fit = () => hero.resize(heroEl.clientWidth, heroEl.clientHeight);
   fit();
 

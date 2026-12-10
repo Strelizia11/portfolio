@@ -128,6 +128,13 @@ export function createHero(canvas, opts = {}) {
     resize,
     // Motion modules plug in here: { update(dt, state, camera), resize(state) }
     use(hook) { hooks.push(hook); hook.resize?.(state); },
+    // Canvas text needs the web font: call again once document.fonts has it.
+    refreshTitle() {
+      const t = (opts.title ?? titleTexture)();
+      if (!t) return;
+      meshes.get('title').material.map?.dispose();
+      applyTexture(meshes.get('title').material, t);
+    },
     setProgress(p) { state.progress = p; },
     setTilt(x, y) { state.tiltX = x; state.tiltY = y; },
     renderOnce() { frame(performance.now()); },

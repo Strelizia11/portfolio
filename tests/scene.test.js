@@ -101,3 +101,13 @@ test('a failed piece falls back to the layer placeholder', async () => {
   expect(hero.meshes.get('portrait').material.map).toBe(tex);
   expect(hero.pieces.get('portrait').every(m => !m.visible)).toBe(true);
 });
+
+test('title can be redrawn once its web font has loaded', async () => {
+  let n = 0;
+  const texs = [new THREE.Texture(), new THREE.Texture()];
+  const hero = createHero(canvas, { renderer: fakeRenderer, loader: failLoader, title: () => texs[n++] });
+  await hero.ready;
+  expect(hero.meshes.get('title').material.map).toBe(texs[0]);
+  hero.refreshTitle();
+  expect(hero.meshes.get('title').material.map).toBe(texs[1]);
+});

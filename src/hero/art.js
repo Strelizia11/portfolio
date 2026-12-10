@@ -124,7 +124,7 @@ const painters = {
 
   title(g) {
     g.fillStyle = '#ffffff';
-    g.font = `${Math.round(H * 0.2)}px Impact, "Anton", "Arial Narrow", sans-serif`;
+    g.font = `${Math.round(H * 0.24)}px "Germania One", Impact, sans-serif`; // stand-in for Canva's Posey
     g.textAlign = 'center'; g.textBaseline = 'middle';
     // letters span x 0.1–0.9, centred vertically; scene.js places and sizes this plane
     [...'JHOMAR'].forEach((ch, i) => g.fillText(ch, W * (0.1 + i * 0.16), H * 0.5));
@@ -162,27 +162,72 @@ export function placeholderTexture(name, frameScale = 1) {
 // The title is always drawn in code (no text is baked into the art).
 export const titleTexture = () => placeholderTexture('title');
 
-// Drawn pieces (placed like image pieces). The sun is a halftone red disc, as in the Canva hero.
+// Drawn pieces (placed like image pieces). The sun copies the Canva element: a bright red disc
+// with a curved globe grid, dissolving into grain toward the top right, plus a brush swipe.
 const pieceDrawers = {
-  sun(g, S) {
-    const r = S / 2;
-    g.fillStyle = '#c8231b';
-    g.beginPath(); g.arc(r, r, r * 0.98, 0, Math.PI * 2); g.fill();
-    g.globalCompositeOperation = 'destination-out';
-    for (let y = 0; y < S; y += 10) {
-      for (let x = (y / 10) % 2 ? 5 : 0; x < S; x += 10) {
-        const d = Math.hypot(x - r, y - r) / r; // dots grow toward the rim for a halftone fade
-        if (d > 0.55) { g.beginPath(); g.arc(x, y, Math.min(5, (d - 0.55) * 11), 0, Math.PI * 2); g.fill(); }
+  sun: {
+    size: [1340, 1024],
+    draw(g, w, h) {
+      const R = rng(5), r = h * 0.46, cx = h * 0.5, cy = h * 0.5;
+      const red = g.createRadialGradient(cx - r * 0.3, cy - r * 0.3, r * 0.1, cx, cy, r);
+      red.addColorStop(0, '#ef1b12'); red.addColorStop(1, '#d10d0a');
+      // brush swipe behind the shoulder: rough-ended stroke leaving the disc to the right
+      g.fillStyle = '#d8120d';
+      g.beginPath();
+      g.moveTo(cx + r * 0.6, cy + r * 0.05);
+      g.lineTo(w * 0.93, cy + r * 0.12);
+      for (let i = 0; i <= 8; i++) g.lineTo(w * (0.9 + R() * 0.06), cy + r * (0.12 + i * 0.045));
+      g.lineTo(cx + r * 0.55, cy + r * 0.5);
+      g.closePath();
+      g.fill();
+      // disc with a slightly ragged rim
+      g.beginPath();
+      for (let i = 0; i <= 360; i++) {
+        const a = (i / 360) * Math.PI * 2, rr = r * (1 + (R() - 0.5) * 0.008);
+        i ? g.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr) : g.moveTo(cx + rr, cy);
       }
-    }
+      g.fillStyle = red; g.fill();
+      // globe grid: meridians as ellipses, parallels as gently curved lines, tilted a little
+      g.save();
+      g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip();
+      g.translate(cx, cy); g.rotate(-0.12);
+      g.strokeStyle = 'rgba(95,0,0,.55)'; g.lineWidth = h * 0.004;
+      for (let k = 1; k <= 3; k++) { g.beginPath(); g.ellipse(0, 0, (r * k) / 3.4, r, 0, 0, Math.PI * 2); g.stroke(); }
+      g.beginPath(); g.moveTo(0, -r); g.lineTo(0, r); g.stroke();
+      for (let j = -3; j <= 3; j++) {
+        const y = (r * j) / 3.6;
+        g.beginPath(); g.moveTo(-r, y); g.quadraticCurveTo(0, y + r * 0.08, r, y); g.stroke();
+      }
+      g.restore();
+      // grain: eat the disc away toward the top right, flecks of red scattered past the rim
+      const img = g.getImageData(0, 0, w, h), d = img.data;
+      const ux = Math.cos(-Math.PI / 4), uy = Math.sin(-Math.PI / 4); // toward top right
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const i = (y * w + x) * 4;
+          if (!d[i + 3]) continue;
+          const dx = (x - cx) / r, dy = (y - cy) / r;
+          const along = dx * ux + dy * uy; // -1 .. 1, high = top right
+          const rim = Math.hypot(dx, dy);
+          const p = Math.min(0.85, Math.max(0, (along - 0.15) * 0.75) + Math.max(0, rim - 0.95) * 8); // erosion odds
+          const n = R();
+          if (n < p * 0.35) d[i + 3] = 0;
+          else if (n < p) { d[i] = 236; d[i + 1] = 214; d[i + 2] = 176; } // pale paper speck
+          else if (n > 0.985) { d[i] *= 0.7; d[i + 1] *= 0.5; d[i + 2] *= 0.5; } // dark ink speck
+        }
+      }
+      g.putImageData(img, 0, 0);
+    },
   },
 };
 
 export function drawnPiece(name) {
-  const S = 1024, c = document.createElement('canvas');
-  c.width = c.height = S;
+  const def = pieceDrawers[name];
+  if (!def) return null;
+  const [w, h] = def.size, c = document.createElement('canvas');
+  c.width = w; c.height = h;
   const g = c.getContext('2d');
-  if (!g || !pieceDrawers[name]) return null;
-  pieceDrawers[name](g, S);
+  if (!g) return null;
+  def.draw(g, w, h);
   return toTexture(c);
 }
