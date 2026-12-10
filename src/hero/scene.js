@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LAYERS, planeSize, visibleSize } from './layers.js';
 import { frameFor } from './framing.js';
-import { placeholderTexture, titleTexture } from './art.js';
+import { placeholderTexture, titleTexture, drawnPiece } from './art.js';
 
 const FOV = 36;
 export const INTRO_Z = 3; // the load-in dolly starts this far behind the rest position
@@ -14,32 +14,72 @@ export function createHero(canvas, opts = {}) {
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#efe2cc');
-  scene.fog = new THREE.FogExp2(0xefe2cc, 0.012);
+  scene.fog = new THREE.FogExp2(0xefe2cc, 0.005); // light haze; the background art already carries its own
   const camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 0.1, 200);
 
   const geo = new THREE.PlaneGeometry(1, 1);
-  const meshes = new Map();
+  const meshes = new Map(); // one full-frame plane per layer (image, drawing or placeholder)
+  const pieces = new Map(); // per layer: meshes placed in frame coordinates
+  const placeholder = opts.placeholder ?? placeholderTexture;
+  const newMesh = (color, order) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false }));
+    m.renderOrder = order;
+    scene.add(m);
+    return m;
+  };
+  const usePlaceholder = (layer, mesh) => {
+    mesh.visible = true;
+    const t = placeholder(layer.name);
+    if (t) applyTexture(mesh.material, t);
+  };
+
   const loads = LAYERS.map((layer, i) => {
-    const mat = new THREE.MeshBasicMaterial({ color: layer.color, transparent: true, depthWrite: false });
-    const mesh = new THREE.Mesh(geo, mat);
+    const mesh = newMesh(layer.color, i);
     mesh.position.z = layer.z;
-    mesh.renderOrder = i;
-    scene.add(mesh);
     meshes.set(layer.name, mesh);
-    const placeholder = opts.placeholder ?? placeholderTexture;
     if (layer.name === 'title') {
       const t = (opts.title ?? titleTexture)();
-      if (t) applyTexture(mat, t);
+      if (t) applyTexture(mesh.material, t);
       return Promise.resolve();
     }
+    if (layer.drawn) {
+      usePlaceholder(layer, mesh);
+      return Promise.resolve();
+    }
+    if (layer.pieces) {
+      mesh.visible = false;
+      const ms = layer.pieces.map(() => { const m = newMesh('#ffffff', i); m.visible = false; m.position.z = layer.z; return m; });
+      pieces.set(layer.name, ms);
+      const draw = opts.drawnPiece ?? drawnPiece;
+      return Promise.all(layer.pieces.map((p, k) => (p.draw
+        ? Promise.resolve(draw(p.draw) ?? Promise.reject(new Error('no canvas')))
+        : loader.loadAsync(p.src)).then(t => { applyTexture(ms[k].material, t); ms[k].userData.aspect = t.image.width / t.image.height; })))
+        .then(
+          () => { ms.forEach(m => { m.visible = true; }); placePieces(layer); },
+          () => { ms.forEach(m => { m.visible = false; }); usePlaceholder(layer, mesh); } // all-or-nothing per layer
+        );
+    }
     return loader.loadAsync(layer.src).then(
-      t => applyTexture(mat, t),
-      () => { // missing art: drawn stand-in, or the flat colour if canvas is unavailable
-        const t = placeholder(layer.name);
-        if (t) applyTexture(mat, t);
-      }
+      t => applyTexture(mesh.material, t),
+      () => usePlaceholder(layer, mesh) // drawn stand-in, or the flat colour if canvas is unavailable
     );
   });
+
+  // Art frame at depth z as seen from the rest camera: the 16:9 Canva frame cover-fit, no bleed.
+  function frameAt(z) {
+    return planeSize(z, state.restZ, FOV, state.w / state.h, 16 / 9, 1);
+  }
+
+  function placePieces(layer) {
+    const ms = pieces.get(layer.name);
+    if (!ms) return;
+    const F = frameAt(layer.z);
+    layer.pieces.forEach((p, k) => {
+      const m = ms[k], h = p.h * F.h;
+      m.scale.set(h * (m.userData.aspect ?? 1), h, 1);
+      m.position.set((p.cx - 0.5) * F.w, (0.5 - (p.y + p.h / 2)) * F.h, layer.z);
+    });
+  }
 
   const state = { restZ: 10, progress: 0, tiltX: 0, tiltY: 0, w: 1, h: 1 };
   const hooks = [];
@@ -63,8 +103,9 @@ export function createHero(canvas, opts = {}) {
         continue;
       }
       // Size for the intro start (farthest the camera goes) so no edge shows during the dolly.
-      const s = planeSize(l.z, f.cameraZ + INTRO_Z, FOV, aspect);
+      const s = planeSize(l.z, f.cameraZ + INTRO_Z, FOV, aspect, l.artAspect);
       mesh.scale.set(s.w, s.h, 1);
+      placePieces(l);
     }
     renderer.setSize(w, h, false);
     hooks.forEach(fn => fn.resize?.(state));
@@ -80,7 +121,7 @@ export function createHero(canvas, opts = {}) {
 
   return {
     ready: Promise.all(loads).then(() => {}),
-    scene, camera, meshes, state,
+    scene, camera, meshes, pieces, state,
     resize,
     // Motion modules plug in here: { update(dt, state, camera), resize(state) }
     use(hook) { hooks.push(hook); hook.resize?.(state); },

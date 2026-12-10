@@ -3,7 +3,7 @@ import { test, expect, beforeEach } from 'vitest';
 import { createHero, INTRO_Z } from '../src/hero/scene.js';
 import { LAYERS } from '../src/hero/layers.js';
 import { frameFor } from '../src/hero/framing.js';
-import { visibleSize } from '../src/hero/layers.js';
+import { visibleSize, planeSize } from '../src/hero/layers.js';
 
 const fakeRenderer = { setPixelRatio() {}, setSize() {}, render() {}, dispose() {} };
 const failLoader = { loadAsync: () => Promise.reject(new Error('404')) };
@@ -73,4 +73,31 @@ test('planes cover the frame from the intro start position (no edges during intr
       expect(s.y).toBeGreaterThanOrEqual(v.h);
     }
   }
+});
+
+const imgTex = (w, h) => { const t = new THREE.Texture(); t.image = { width: w, height: h }; return t; };
+
+test('pieces are placed from frame coordinates at their depth', async () => {
+  const loader = { loadAsync: () => Promise.resolve(imgTex(200, 400)) };
+  const hero = createHero(canvas, { renderer: fakeRenderer, loader });
+  await hero.ready;
+  hero.resize(1600, 900);
+  const layer = LAYERS.find(l => l.name === 'portrait'), p = layer.pieces[0];
+  const F = planeSize(layer.z, frameFor(16 / 9).cameraZ, 36, 16 / 9, 16 / 9, 1);
+  const m = hero.pieces.get('portrait')[0];
+  expect(m.visible).toBe(true);
+  expect(m.scale.y).toBeCloseTo(p.h * F.h);
+  expect(m.scale.x).toBeCloseTo(p.h * F.h * 0.5);
+  expect(m.position.x).toBeCloseTo((p.cx - 0.5) * F.w);
+  expect(m.position.y).toBeCloseTo((0.5 - (p.y + p.h / 2)) * F.h);
+  expect(hero.meshes.get('portrait').visible).toBe(false);
+});
+
+test('a failed piece falls back to the layer placeholder', async () => {
+  const tex = new THREE.Texture();
+  const hero = createHero(canvas, { renderer: fakeRenderer, loader: failLoader, placeholder: () => tex });
+  await hero.ready;
+  expect(hero.meshes.get('portrait').visible).toBe(true);
+  expect(hero.meshes.get('portrait').material.map).toBe(tex);
+  expect(hero.pieces.get('portrait').every(m => !m.visible)).toBe(true);
 });

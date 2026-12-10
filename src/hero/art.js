@@ -80,3 +80,28 @@ export function placeholderTexture(name) {
 
 // The title is always drawn in code (no text is baked into the art).
 export const titleTexture = () => placeholderTexture('title');
+
+// Drawn pieces (placed like image pieces). The sun is a halftone red disc, as in the Canva hero.
+const pieceDrawers = {
+  sun(g, S) {
+    const r = S / 2;
+    g.fillStyle = '#c8231b';
+    g.beginPath(); g.arc(r, r, r * 0.98, 0, Math.PI * 2); g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    for (let y = 0; y < S; y += 10) {
+      for (let x = (y / 10) % 2 ? 5 : 0; x < S; x += 10) {
+        const d = Math.hypot(x - r, y - r) / r; // dots grow toward the rim for a halftone fade
+        if (d > 0.55) { g.beginPath(); g.arc(x, y, Math.min(5, (d - 0.55) * 11), 0, Math.PI * 2); g.fill(); }
+      }
+    }
+  },
+};
+
+export function drawnPiece(name) {
+  const S = 1024, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  if (!g || !pieceDrawers[name]) return null;
+  pieceDrawers[name](g, S);
+  return toTexture(c);
+}
