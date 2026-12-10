@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { leafSprite, MAPLE } from './paint.js';
 
 export function leafCount(isMobile) {
   return isMobile ? 40 : 120;
@@ -12,24 +13,13 @@ export function stepLeaf(leaf, dt, bounds) {
   return { ...leaf, x, y, rot };
 }
 
+// White maple-leaf sprite; each instance tints it with its own colour.
 function mapleTexture() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 64;
-  const g = c.getContext('2d');
-  if (!g) return null;
-  g.translate(32, 32);
-  g.fillStyle = '#c8231b';
-  g.beginPath();
-  // five-lobed maple silhouette
-  for (let i = 0; i <= 10; i++) {
-    const a = -Math.PI / 2 + (i * Math.PI) / 5;
-    const r = i % 2 === 0 ? 28 : 11;
-    g.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  g.closePath();
-  g.fill();
-  g.fillRect(-1, 10, 2, 20);
-  return new THREE.CanvasTexture(c);
+  const sprite = leafSprite('#ffffff', 56, 'rgba(0,0,0,.28)');
+  if (!sprite) return null;
+  const t = new THREE.CanvasTexture(sprite);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 // Scene hook: instanced falling maple leaves within a depth band.
@@ -38,7 +28,9 @@ export function createLeaves(scene, count, { zMin = -5, zMax = 4, renderOrder = 
   const tex = mapleTexture();
   if (tex) tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshBasicMaterial({ map: tex, color: tex ? '#ffffff' : '#c8231b', transparent: true, side: THREE.DoubleSide, depthWrite: false });
-  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.35, 0.35), mat, count);
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.4, 0.4), mat, count);
+  const tint = new THREE.Color();
+  for (let i = 0; i < count; i++) mesh.setColorAt(i, tint.set(MAPLE[1 + Math.floor(Math.random() * (MAPLE.length - 1))]));
   mesh.renderOrder = renderOrder;
   mesh.frustumCulled = false;
   scene.add(mesh);

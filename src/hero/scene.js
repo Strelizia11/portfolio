@@ -27,9 +27,12 @@ export function createHero(canvas, opts = {}) {
     scene.add(m);
     return m;
   };
+  // How much bigger than the 16:9 rest frame a layer's plane is drawn (bleed + intro), so painted
+  // layers can be laid out in on-screen coordinates.
+  const frameScale = z => planeSize(z, 10 + INTRO_Z, FOV, 16 / 9).w / planeSize(z, 10, FOV, 16 / 9, 16 / 9, 1).w;
   const usePlaceholder = (layer, mesh) => {
     mesh.visible = true;
-    const t = placeholder(layer.name);
+    const t = placeholder(layer.name, frameScale(layer.z));
     if (t) applyTexture(mesh.material, t);
   };
 

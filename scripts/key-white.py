@@ -2,15 +2,16 @@
 
 Only white connected to the image border is removed, so white inside the subject
 (e.g. a shirt) is kept. --all removes every white area (for art with no white in it,
-like foliage with sky gaps). Edges get a soft alpha ramp with the white bled out.
+like foliage with sky gaps). --erode N pulls the edge in N px so no light halo is left.
+Edges get a soft alpha ramp with the white bled out.
 """
 import sys
-from PIL import Image, ImageChops, ImageDraw
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 THRESH = 215  # min(r,g,b) above this counts as background white
 
 
-def key_white(src, dst, everywhere=False):
+def key_white(src, dst, everywhere=False, erode=0):
     im = Image.open(src).convert('RGB')
     w, h = im.size
     r, g, b = im.split()
@@ -40,12 +41,21 @@ def key_white(src, dst, everywhere=False):
         out.append((un(cr), un(cg), un(cb), round(a * 255)))
     res = Image.new('RGBA', (w, h))
     res.putdata(out)
+    if erode:
+        a = res.getchannel('A').filter(ImageFilter.MinFilter(2 * erode + 1)).filter(ImageFilter.GaussianBlur(0.8))
+        res.putalpha(a)
     res = res.crop(res.getchannel('A').getbbox())
     res.save(dst, quality=90)
     print(dst, res.size)
 
 
 if __name__ == '__main__':
-    args = [a for a in sys.argv[1:] if a != '--all']
+    argv = sys.argv[1:]
+    erode = 0
+    if '--erode' in argv:
+        i = argv.index('--erode')
+        erode = int(argv[i + 1])
+        del argv[i:i + 2]
+    args = [a for a in argv if a != '--all']
     assert len(args) == 2, __doc__
-    key_white(args[0], args[1], '--all' in sys.argv)
+    key_white(args[0], args[1], '--all' in argv, erode)

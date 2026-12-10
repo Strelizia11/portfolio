@@ -106,7 +106,15 @@ static `dist/` folder deployable to Vercel/Netlify/GitHub Pages.
 - `prefers-reduced-motion`: no camera push or leaves; static hero.
 - Render only while the hero is in view.
 
-## Source art (decided by Jhomar)
+## Source art (updated by Jhomar, 2026-12-11)
+
+The scenery is **painted in code at full resolution** (src/hero/paint.js, src/hero/art.js),
+using Jhomar's reference images (art-src/) as inspiration for style and composition, not
+used directly: they were too low-resolution and left white edges when cut out. Leaves are real
+Japanese-maple shapes. The portrait (art-src/portrait.png) is a placeholder for Jhomar's own photo,
+keyed with scripts/key-white.py --erode 2 so no light halo remains.
+
+### Earlier decision (superseded)
 
 Kage is only the inspiration for the motion. **Every visual element comes from
 Jhomar's Canva hero image** (the one shared in the design conversation). No new
