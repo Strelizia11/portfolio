@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 // drawImage got its own full-size GPU buffer, and ~1,500 leaves pushed the GPU process to 28 GB.
 test('hero canvas code never uses 2D canvas filters', () => {
   for (const f of ['art.js', 'paint.js', 'leaves.js', 'scene.js']) {
-    const src = readFileSync(`src/hero/${f}`, 'utf8') // vitest runs from the project root;
+    const src = readFileSync(`src/hero/${f}`, 'utf8'); // vitest runs from the project root
     expect(src, f).not.toMatch(/\.filter\s*=/);
   }
 });
