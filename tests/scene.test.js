@@ -119,3 +119,17 @@ test('title can be redrawn once its web font has loaded', async () => {
   hero.refreshTitle();
   expect(hero.meshes.get('title').material.map).toBe(texs[1]);
 });
+
+test('redraws at most ~72 times a second on a 144 Hz screen', () => {
+  const queued = [];
+  const raf = globalThis.requestAnimationFrame;
+  globalThis.requestAnimationFrame = cb => queued.push(cb);
+  let renders = 0;
+  const hero = createHero(canvas, { renderer: { ...fakeRenderer, render() { renders++; } }, loader: failLoader });
+  hero.start();
+  for (let i = 1; i <= 144; i++) queued.shift()?.(i * (1000 / 144)); // one second of 144 Hz frames
+  hero.stop();
+  globalThis.requestAnimationFrame = raf;
+  expect(renders).toBeGreaterThanOrEqual(60);
+  expect(renders).toBeLessThanOrEqual(75);
+});

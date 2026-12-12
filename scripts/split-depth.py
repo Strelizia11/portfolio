@@ -18,6 +18,9 @@ HAZE = (236, 204, 157)       # median sky colour of the painting
 CUT = 75                     # mean channel distance from HAZE above which a pixel is near
 FEATHER = (62, 88)           # soft edge range around CUT, per pixel
 REDNESS = (45, 75)           # red minus green: maple leaves are far redder than the haze (~32)
+# Output widths: work at 3840 for clean edges, ship smaller. A 1920 screen sees ~2300 px of a
+# layer; the far plate is mostly soft haze, the branch is blurred. Keeps GPU memory low.
+NEAR_W, FAR_W, BRANCH_SCALE = 2560, 2048, 0.5
 
 
 def haze_distance(im):
@@ -61,13 +64,18 @@ def push_pull_fill(img, known):
     return filled
 
 
+def shrink(im, w):
+    """Resize keeping 3:2 (or the image's own aspect), premultiplied so edges don't darken."""
+    h = round(im.height * w / im.width)
+    return im.convert('RGBa').resize((w, h), Image.LANCZOS).convert(im.mode) if im.mode == 'RGBA' else im.resize((w, h), Image.LANCZOS)
+
+
 def main(src, out):
     img = Image.open(src).convert('RGB').resize((W, H), Image.LANCZOS)
     alpha = near_alpha(img)
 
     near = img.convert('RGBA')
     near.putalpha(alpha)
-    near.save(f'{out}/bg-near.webp', quality=82, method=6)
 
     # Far plate: haze fill under the near layer (a little wider, so parallax never shows a
     # ghost of the trees), the original painting everywhere else.
@@ -79,17 +87,19 @@ def main(src, out):
     fill = push_pull_fill(img, ImageChops.invert(taken))
     fill = fill.filter(ImageFilter.GaussianBlur(6))
     far = Image.composite(fill, img, cover)
-    far.save(f'{out}/bg-far.webp', quality=82, method=6)
 
     # Self-check: at rest, near over far must rebuild the painting (only soft edges may differ).
     comp = far.convert('RGBA'); comp.alpha_composite(near)
     hist = ImageChops.difference(comp.convert('RGB'), img).convert('L').histogram()
     off = sum(hist[25:]) / sum(hist)
     assert off < 0.02, f'{off:.1%} of pixels changed: the split is eating the painting'
+    shrink(near, NEAR_W).save(f'{out}/bg-near.webp', quality=82, method=6)
+    shrink(far, FAR_W).save(f'{out}/bg-far.webp', quality=82, method=6)
 
     # Foreground branch: the top-left maple, mirrored and defocused, for the top-right corner.
     crop = near.crop((0, 0, 1280, 860)).transpose(Image.FLIP_LEFT_RIGHT)
     crop = crop.convert('RGBa').filter(ImageFilter.GaussianBlur(5)).convert('RGBA')
+    crop = shrink(crop, round(crop.width * BRANCH_SCALE))
     crop.save(f'{out}/branch-front.webp', quality=80, method=6)
     print('wrote', out, crop.size)
 

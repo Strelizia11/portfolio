@@ -6,9 +6,10 @@ import { placeholderTexture, titleTexture, drawnPiece } from './art.js';
 const FOV = 36;
 export const INTRO_Z = 3; // the load-in dolly starts this far behind the rest position
 const TITLE_SPAN = 0.88; // share of screen width the JHOMAR letters fill
+const MIN_FRAME_MS = 13; // ~72 fps cap: a 144 Hz screen would otherwise redraw twice as often for no visible gain
 
 export function createHero(canvas, opts = {}) {
-  const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+  const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false }) // flat textured planes: MSAA buys nothing but memory;
   const loader = opts.loader ?? new THREE.TextureLoader();
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
 
@@ -116,7 +117,8 @@ export function createHero(canvas, opts = {}) {
   }
 
   function frame(now) {
-    const dt = Math.min((now - last) / 1000 || 0, 0.05);
+    if (running && now >= last && now - last < MIN_FRAME_MS) { raf = requestAnimationFrame(frame); return; }
+    const dt = Math.min(Math.max(0, (now - last) / 1000 || 0), 0.05);
     last = now;
     hooks.forEach(fn => fn.update?.(dt, state, camera));
     renderer.render(scene, camera);
