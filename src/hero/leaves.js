@@ -24,7 +24,7 @@ function mapleTexture() {
 
 // Scene hook: instanced falling maple leaves within a depth band.
 // Layers never write depth, so renderOrder must place the band between the right layers.
-export function createLeaves(scene, count, { zMin = -5, zMax = 4, renderOrder = 100 } = {}) {
+export function createLeaves(scene, count, { zMin = -5, zMax = 4, yMin = -8, yMax = 10, renderOrder = 100 } = {}) {
   const tex = mapleTexture();
   if (tex) tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.MeshBasicMaterial({ map: tex, color: tex ? '#ffffff' : '#c8231b', transparent: true, side: THREE.DoubleSide, depthWrite: false });
@@ -36,10 +36,10 @@ export function createLeaves(scene, count, { zMin = -5, zMax = 4, renderOrder = 
   scene.add(mesh);
   const rand = (a, b) => a + Math.random() * (b - a);
   let leaves = Array.from({ length: count }, () => ({
-    x: rand(-14, 14), y: rand(-8, 10), z: rand(zMin, zMax), vy: rand(0.4, 1.1), spin: rand(-1.5, 1.5), rot: rand(0, 6.28),
+    x: rand(-14, 14), y: rand(yMin, yMax), z: rand(zMin, zMax), vy: rand(0.4, 1.1), spin: rand(-1.5, 1.5), rot: rand(0, 6.28),
   }));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), s = new THREE.Vector3(1, 1, 1);
-  const bounds = { top: 10, bottom: -8 };
+  const bounds = { top: yMax, bottom: yMin };
   return {
     update(dt) {
       leaves = leaves.map((l, i) => {

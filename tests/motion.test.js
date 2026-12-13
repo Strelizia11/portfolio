@@ -25,3 +25,12 @@ test('tilt is zero at centre and max at edges', () => {
   expect(Math.abs(tiltFrom(100, 50, 100, 100).y)).toBeCloseTo(0.04);
   expect(Math.abs(tiltFrom(50, 0, 100, 100).x)).toBeCloseTo(0.04);
 });
+
+test('pose follows scroll keys, eased and clamped', async () => {
+  const { poseAt } = await import('../src/hero/motion.js');
+  const keys = [{ at: 100, pos: [0, 0, 0], look: [0, 0, -1] }, { at: 200, pos: [10, 0, 0], look: [10, 0, -1] }, { at: 200, pos: [5, 5, 5], look: [0, 0, 0] }];
+  expect(poseAt(0, keys).pos).toEqual([0, 0, 0]);
+  expect(poseAt(150, keys).pos[0]).toBeCloseTo(5);
+  expect(poseAt(125, keys).pos[0]).toBeLessThan(2.5); // eased start
+  expect(poseAt(999, keys).pos).toEqual([5, 5, 5]); // zero-length segment: lands on the last key
+});

@@ -29,10 +29,14 @@ a { color: inherit; }
 .nav a:hover, .nav a:focus-visible { color: var(--maple); }
 
 /* hero */
-#hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #d9b88c; }
+#hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+main { position: relative; z-index: 1; }
+/* Darkens the 3D set behind the sections; main.js fades it in (--scrim) once the hero is done. */
+main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--scrim, 0); background: linear-gradient(90deg, rgba(11,11,11,.82), rgba(11,11,11,.45) 50%, rgba(11,11,11,.1)); }
 #hero.hero--static { background: url('/art/fallback.webp') center / cover no-repeat, linear-gradient(180deg, #e6cfa8, #d9b88c 60%, #8a5a3a); }
 .static-title { position: absolute; top: 18vh; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(1.6rem, 4.5vw, 4.5rem); letter-spacing: .2em; padding: 0 1rem 0 calc(1rem + .25em); color: #fff; }
-#hero-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* One fixed 3D world behind the whole page; only the camera moves. */
+#hero-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #d9b88c; }
 .hero-overlay {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem;
@@ -60,7 +64,7 @@ a { color: inherit; }
 
 /* sections */
 .section { min-height: 100vh; padding: clamp(4rem, 10vh, 7rem) clamp(1.25rem, 6vw, 6rem); max-width: 80rem; margin: 0 auto; }
-.section-title { font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(2.5rem, 7vw, 5rem); letter-spacing: .08em; margin: 0 0 2.5rem; }
+.section-title { text-shadow: 0 2px 14px rgba(0,0,0,.6); font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(2.5rem, 7vw, 5rem); letter-spacing: .08em; margin: 0 0 2.5rem; }
 .section-title span { color: var(--maple); font-family: var(--jp); font-size: .45em; vertical-align: middle; margin-right: .5em; letter-spacing: .1em; }
 .work-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 2rem; }
 .project-card { background: #151110; border: 1px solid #2a211d; overflow: hidden; }
@@ -86,6 +90,7 @@ a:focus-visible { outline: 2px solid var(--maple); outline-offset: 3px; }
   .tagline { padding-top: 30vh; }
   .hero-intro p { font-size: 1rem; }
   .hero-overlay { background: linear-gradient(0deg, rgba(11,11,11,.7), rgba(11,11,11,0) 60%); }
+  main::before { background: rgba(11,11,11,.6); }
 }
 
 @media (prefers-reduced-motion: reduce) {

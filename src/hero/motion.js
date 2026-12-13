@@ -1,5 +1,6 @@
+import { Vector3 } from 'three';
 const clamp01 = p => Math.min(1, Math.max(0, p));
-const END_Z = -3; // just past the front branches layer
+export const END_Z = -3; // just past the front branches layer
 
 export function cameraZAt(progress, startZ) {
   const p = clamp01(progress);
@@ -16,18 +17,43 @@ export function tiltFrom(px, py, w, h, max = 0.04) {
   return { x: ((py / h) - 0.5) * 2 * max, y: -((px / w) - 0.5) * 2 * max };
 }
 
-// Scene hook: eases the camera toward the scroll position and pointer tilt.
+// Camera pose along the page: `keys` are { at: scrollY, pos: [x,y,z], look: [x,y,z] }, in scroll
+// order. The camera eases out of one key and settles into the next.
+export function poseAt(y, keys) {
+  let i = 0;
+  while (i < keys.length - 1 && y >= keys[i + 1].at) i++;
+  const a = keys[i], b = keys[i + 1];
+  if (!b || b.at <= a.at) return { pos: a.pos, look: a.look };
+  const t = clamp01((y - a.at) / (b.at - a.at)), e = t * t * (3 - 2 * t);
+  const mix = (u, v) => u.map((n, k) => n + (v[k] - n) * e);
+  return { pos: mix(a.pos, b.pos), look: mix(a.look, b.look) };
+}
+
+// Scene hook: eases the camera toward the scroll position and pointer tilt. Inside the hero it
+// dollies straight in; past it (state.keys, state.scrollY) it walks the 3D set.
 export function cameraRig() {
-  let z = null, rx = 0, ry = 0;
+  let snap = true, rx = 0, ry = 0;
+  const pos = new Vector3(), look = new Vector3(), tp = new Vector3(), tl = new Vector3();
   return {
-    resize() { z = null; },
+    resize() { snap = true; },
     update(dt, state, camera) {
-      const target = cameraZAt(state.progress, state.restZ + (state.intro ?? 0));
-      z = z === null ? target : z + (target - z) * Math.min(1, dt * 8);
+      const k = state.keys;
+      if (k && state.scrollY > k[0].at) {
+        const p = poseAt(state.scrollY, k);
+        tp.fromArray(p.pos); tl.fromArray(p.look);
+      } else {
+        const z = cameraZAt(state.progress, state.restZ + (state.intro ?? 0));
+        tp.set(0, 0, z); tl.set(0, 0, END_Z - 17); // same heading as the first tour key
+      }
+      const f = snap ? 1 : Math.min(1, dt * 6);
+      snap = false;
+      pos.lerp(tp, f); look.lerp(tl, f);
       rx += (state.tiltX - rx) * 0.08;
       ry += (state.tiltY - ry) * 0.08;
-      camera.position.z = z;
-      camera.rotation.set(rx, ry, 0);
+      camera.position.copy(pos);
+      camera.lookAt(look);
+      camera.rotateX(rx);
+      camera.rotateY(ry);
     },
   };
 }

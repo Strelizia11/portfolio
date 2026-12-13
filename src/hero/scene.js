@@ -9,7 +9,7 @@ const TITLE_SPAN = 0.88; // share of screen width the JHOMAR letters fill
 const MIN_FRAME_MS = 13; // ~72 fps cap: a 144 Hz screen would otherwise redraw twice as often for no visible gain
 
 export function createHero(canvas, opts = {}) {
-  const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false }) // flat textured planes: MSAA buys nothing but memory;
+  const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: (globalThis.devicePixelRatio || 1) < 1.5, alpha: false }); // MSAA only where pixels are big enough for the 3D set's edges to show steps
   const loader = opts.loader ?? new THREE.TextureLoader();
   renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
 
@@ -124,7 +124,7 @@ export function createHero(canvas, opts = {}) {
 
   return {
     ready: Promise.all(loads).then(() => {}),
-    scene, camera, meshes, pieces, state,
+    scene, camera, renderer, meshes, pieces, state,
     resize,
     // Motion modules plug in here: { update(dt, state, camera), resize(state) }
     use(hook) { hooks.push(hook); hook.resize?.(state); },
