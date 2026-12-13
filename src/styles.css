@@ -1,14 +1,19 @@
+@font-face { font-family: 'Posey'; src: url('/fonts/Posey Regular.otf') format('opentype'); font-display: swap; }
+@font-face { font-family: 'Bearhug'; src: url('/fonts/bearhug.woff2') format('woff2'); font-display: swap; }
+/* Latin-only subset of nagayama_kai08.otf (15 MB with the Japanese glyphs) */
+@font-face { font-family: 'Nagayama Kai'; src: url('/fonts/nagayama-kai-latin.woff2') format('woff2'); font-display: swap; }
+
 :root {
   --cream: #efe2cc;
   --rust: #b5835a;
   --ink: #0b0b0b;
   --maple: #c8231b;
-  --title: 'Germania One', Impact, sans-serif;                 /* Canva: Posey */
-  --heading: 'Koulen', 'Bebas Neue', Impact, sans-serif;      /* Canva: Bearhug */
+  --title: 'Posey', Impact, sans-serif;                        /* Canva: Posey */
+  --heading: 'Bearhug', 'Bebas Neue', Impact, sans-serif;     /* Canva: Bearhug */
   --display: 'Bebas Neue', 'Arial Narrow', sans-serif;        /* Canva: Bebas Neue (nav, buttons) */
   --serif: 'Copperplate Gothic Bold', 'Copperplate Gothic', Copperplate, 'Vollkorn SC', Georgia, serif; /* Canva: Copperplate Gothic */
   --wide: 'Montserrat', system-ui, sans-serif;                /* Canva: GN-Koharuiro Sunray */
-  --hand: 'Gaegu', 'Comic Sans MS', cursive;                   /* Canva: Nagayama Kai */
+  --hand: 'Nagayama Kai', 'Comic Sans MS', cursive;           /* Canva: Nagayama Kai */
   --jp: 'Shippori Mincho', 'Yu Mincho', serif;
   color-scheme: dark;
 }
@@ -34,9 +39,9 @@ a { color: inherit; }
   padding: 0 clamp(1.25rem, 3vw, 2.5rem) clamp(1.25rem, 3vh, 2rem);
   background: linear-gradient(90deg, rgba(11,11,11,.45), rgba(11,11,11,0) 45%);
 }
-.tagline { margin: 0 0 auto; padding-top: 46vh; display: flex; flex-direction: column; line-height: 1; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.tagline { margin: 0 0 auto; padding-top: 50vh; display: flex; flex-direction: column; line-height: 1; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
 .tagline-top { font-family: var(--wide); font-weight: 800; text-transform: uppercase; font-size: clamp(1.1rem, 1.8vw, 1.6rem); }
-.tagline-bottom { font-family: var(--hand); font-weight: 700; text-transform: uppercase; font-size: clamp(1.8rem, 3vw, 2.7rem); letter-spacing: .02em; }
+.tagline-bottom { font-family: var(--hand); font-weight: 400; text-transform: uppercase; font-size: clamp(1.8rem, 3vw, 2.7rem); letter-spacing: .02em; }
 .tagline-bottom em { font-style: normal; color: #e0140f; }
 .hero-intro { max-width: 18.5rem; }
 .hero-intro h2 { margin: 0 0 .4rem; font-family: var(--heading); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; font-size: 1.25rem; color: #fff; }

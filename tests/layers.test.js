@@ -15,12 +15,12 @@ test('plane covers frustum with bleed', () => {
   expect(p.w / p.h).toBeCloseTo(16 / 9);
 });
 
-test('pieces use frame coordinates with a source or a drawing', () => {
+test('pieces use frame coordinates with an image source', () => {
   for (const l of LAYERS) for (const p of l.pieces ?? []) {
     expect(typeof p.cx).toBe('number');
     expect(typeof p.y).toBe('number');
     expect(p.h).toBeGreaterThan(0);
-    expect(!!p.src !== !!p.draw).toBe(true);
+    expect(p.src).toBeTruthy();
   }
   expect(LAYERS.find(l => l.name === 'portrait').pieces[0].src).toBe('/art/portrait.webp');
 });

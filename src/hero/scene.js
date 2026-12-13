@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { LAYERS, planeSize, visibleSize } from './layers.js';
 import { frameFor } from './framing.js';
-import { placeholderTexture, titleTexture, drawnPiece } from './art.js';
+import { placeholderTexture, titleTexture } from './art.js';
 
 const FOV = 36;
 export const INTRO_Z = 3; // the load-in dolly starts this far behind the rest position
@@ -55,10 +55,7 @@ export function createHero(canvas, opts = {}) {
       mesh.visible = false;
       const ms = layer.pieces.map(() => { const m = newMesh('#ffffff', i); m.visible = false; m.position.z = layer.z; return m; });
       pieces.set(layer.name, ms);
-      const draw = opts.drawnPiece ?? drawnPiece;
-      return Promise.all(layer.pieces.map((p, k) => (p.draw
-        ? Promise.resolve(draw(p.draw) ?? Promise.reject(new Error('no canvas')))
-        : loader.loadAsync(p.src)).then(t => { applyTexture(ms[k].material, t); ms[k].userData.aspect = t.image.width / t.image.height; })))
+      return Promise.all(layer.pieces.map((p, k) => loader.loadAsync(p.src).then(t => { applyTexture(ms[k].material, t); ms[k].userData.aspect = t.image.width / t.image.height; })))
         .then(
           () => { ms.forEach(m => { m.visible = true; }); placePieces(layer); },
           () => { ms.forEach(m => { m.visible = false; }); usePlaceholder(layer, mesh); } // all-or-nothing per layer

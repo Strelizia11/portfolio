@@ -7,8 +7,8 @@
 export const LAYERS = [
   { name: 'sky', z: -40, color: '#e9cfa6', src: '/art/bg-far.webp', artAspect: 3 / 2 },
   { name: 'trees', z: -26, color: '#a8452a', src: '/art/bg-near.webp', artAspect: 3 / 2 },
-  // disc centre sits at x 0.41, y 0.69 of the frame (the swipe widens the canvas to the right)
-  { name: 'sun', z: -20, color: '#d10d0a', pieces: [{ draw: 'sun', cx: 0.454, y: 0.43, h: 0.52 }] },
+  // disc centre sits at x 0.41, y 0.69 of the frame; the image is cropped tight to the disc
+  { name: 'sun', z: -20, color: '#d10d0a', pieces: [{ src: '/art/sun.webp', cx: 0.41, y: 0.451, h: 0.478 }] },
   { name: 'title', z: -14, color: '#efe2cc', drawn: true },
   { name: 'portrait', z: -7, color: '#4a4440', pieces: [{ src: '/art/portrait.webp', cx: 0.5, y: 0.35, h: 0.84 }] },
   // the top-left maple mirrored and defocused; overhangs the top-right corner so no edge shows

@@ -11,13 +11,14 @@ Depth comes from atmospheric perspective: the hazier a pixel (closer to the sky 
 the farther it is. Pillow only, no numpy.
 """
 import sys
-from PIL import Image, ImageChops, ImageFilter
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 W, H = 3840, 2560            # 3:2, same as the source painting
 HAZE = (236, 204, 157)       # median sky colour of the painting
 CUT = 75                     # mean channel distance from HAZE above which a pixel is near
 FEATHER = (62, 88)           # soft edge range around CUT, per pixel
 REDNESS = (45, 75)           # red minus green: maple leaves are far redder than the haze (~32)
+LEAF = (85, 110)             # redder than any hazy far tree (<70): a leaf wherever it sits
 # Output widths: work at 3840 for clean edges, ship smaller. A 1920 screen sees ~2300 px of a
 # layer; the far plate is mostly soft haze, the branch is blurred. Keeps GPU memory low.
 NEAR_W, FAR_W, BRANCH_SCALE = 2560, 2048, 0.5
@@ -32,18 +33,36 @@ def ramp(lo, hi):
     return lambda v: 0 if v <= lo else 255 if v >= hi else round(255 * (v - lo) / (hi - lo))
 
 
+def border_connected(mask):
+    """Keep only the white regions of a 0/255 mask that touch the frame edge."""
+    m = mask.copy()
+    w, h = m.size
+    edge = [(x, y) for x in range(w) for y in (0, h - 1)] + [(x, y) for y in range(h) for x in (0, w - 1)]
+    for p in edge:
+        if m.getpixel(p) == 255:
+            ImageDraw.floodfill(m, p, 128)
+    return m.point(lambda v: 255 if v == 128 else 0)
+
+
 def near_alpha(img):
     # Coarse region at 1/3 scale, holes closed, so dark trunks and red leaves stay together.
     small = img.resize((W // 3, H // 3), Image.BOX)
     m = haze_distance(small).filter(ImageFilter.GaussianBlur(1.5)).point(lambda v: 255 if v > CUT else 0)
     m = m.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    # The trees and cliffs all grow in from the frame edge; islands floating mid-frame are
+    # hazy hills that would slide off the mountains behind them, so they stay in the far plate.
+    m = border_connected(m)
+    # Stray leaves a little way off a branch belong to it, or they hang still as it moves.
+    reach = m.filter(ImageFilter.MaxFilter(15)).resize((W, H), Image.BILINEAR)
     m = m.resize((W, H), Image.BILINEAR)
     # Fine edge from the full-resolution pixels, only near the coarse region.
     fine = haze_distance(img).filter(ImageFilter.GaussianBlur(1)).point(ramp(*FEATHER))
     r, g, _ = img.split()
     red = ImageChops.subtract(r, g).filter(ImageFilter.GaussianBlur(1)).point(ramp(*REDNESS))
-    fine = ImageChops.lighter(fine, red)  # light leaf tips stay opaque instead of fading
-    edge = ImageChops.darker(fine, m.filter(ImageFilter.MaxFilter(9)))
+    fine = ImageChops.darker(fine, m.filter(ImageFilter.MaxFilter(9)))
+    edge = ImageChops.lighter(fine, ImageChops.darker(red, reach))  # leaf tips stay opaque
+    leaf = ImageChops.subtract(r, g).filter(ImageFilter.GaussianBlur(1)).point(ramp(*LEAF))
+    edge = ImageChops.lighter(edge, leaf.filter(ImageFilter.MaxFilter(3)))  # loose leaves fly with the trees
     return ImageChops.lighter(edge, m.filter(ImageFilter.MinFilter(9)))
 
 
