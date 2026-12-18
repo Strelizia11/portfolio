@@ -39,7 +39,8 @@ main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 #hero.hero--static { background: url('/art/fallback.webp') center / cover no-repeat, linear-gradient(180deg, #e6cfa8, #d9b88c 60%, #8a5a3a); }
 .static-title { position: absolute; top: 18vh; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(1.6rem, 4.5vw, 4.5rem); letter-spacing: .2em; padding: 0 1rem 0 calc(1rem + .25em); color: #fff; }
 /* One fixed 3D world behind the whole page; only the camera moves. */
-#hero-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #d9b88c; }
+/* lvh: the canvas keeps one size while the phone's address bar slides away, so scrolling never resizes (and blanks) the WebGL buffer. */
+#hero-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; display: block; background: #d9b88c; }
 .hero-overlay {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem;

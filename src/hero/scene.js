@@ -11,7 +11,9 @@ const MIN_FRAME_MS = 13; // ~72 fps cap: a 144 Hz screen would otherwise redraw 
 export function createHero(canvas, opts = {}) {
   const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: (globalThis.devicePixelRatio || 1) < 1.5, alpha: false }); // MSAA only where pixels are big enough for the 3D set's edges to show steps
   const loader = opts.loader ?? new THREE.TextureLoader();
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, 2));
+  // Phones: 1.5x is plenty on a small screen and cuts the pixels drawn per frame roughly in half vs 2x.
+  const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches;
+  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, coarse ? 1.5 : 2));
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#efe2cc');
