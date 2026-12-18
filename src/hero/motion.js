@@ -17,13 +17,6 @@ export function tiltFrom(px, py, w, h, max = 0.04) {
   return { x: ((py / h) - 0.5) * 2 * max, y: -((px / w) - 0.5) * 2 * max };
 }
 
-// Phone gyro → the same tilt as the mouse. `beta0` is the resting front-back angle (people hold
-// phones leaning back, not flat); `range` degrees either way reaches the full tilt.
-export function tiltFromGyro(beta, gamma, beta0, max = 0.04, range = 20) {
-  const c = v => Math.max(-1, Math.min(1, v / range));
-  return { x: c(beta - beta0) * max, y: -c(gamma) * max };
-}
-
 // Camera pose along the page: `keys` are { at: scrollY, pos: [x,y,z], look: [x,y,z] }, in scroll
 // order. The camera eases out of one key and settles into the next.
 export function poseAt(y, keys) {

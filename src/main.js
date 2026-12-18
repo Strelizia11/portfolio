@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { createHero, INTRO_Z } from './hero/scene.js';
-import { cameraRig, overlayAt, tiltFrom, tiltFromGyro, END_Z } from './hero/motion.js';
+import { cameraRig, overlayAt, tiltFrom, END_Z } from './hero/motion.js';
 import { createWorld, GROUND, smooth } from './hero/world.js';
 import { burnAway } from './hero/burn.js';
 import { createLeaves, createMist, leafCount } from './hero/leaves.js';
@@ -127,20 +127,6 @@ function startThreeHero() {
       hero.setTilt(t.x, t.y);
     }, { passive: true });
     document.addEventListener('pointerleave', () => hero.setTilt(0, 0), { passive: true });
-  } else if (window.DeviceOrientationEvent) {
-    // Phones: tilt with the gyro. shortcut: portrait only; in landscape the axes are swapped.
-    let beta0 = null;
-    const onTilt = e => {
-      if (e.beta == null || e.gamma == null) return;
-      beta0 = beta0 == null ? e.beta : beta0 + (e.beta - beta0) * 0.02; // rest angle slowly follows how it's held
-      const t = tiltFromGyro(e.beta, e.gamma, beta0);
-      hero.setTilt(t.x, t.y);
-    };
-    const listen = () => addEventListener('deviceorientation', onTilt, { passive: true });
-    // iOS only gives sensor data after the visitor allows it, which must follow a tap.
-    if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-      addEventListener('touchend', () => DeviceOrientationEvent.requestPermission().then(r => r === 'granted' && listen(), () => {}), { once: true });
-    } else listen();
   }
 
   return { hero, fit };
