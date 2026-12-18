@@ -95,37 +95,82 @@ const petals = (n, radius, y, size) => Array.from({ length: n }, (_, k) => {
   return new THREE.SphereGeometry(size, 8, 6).scale(0.7, 0.45, 1.3).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * radius, y, Math.sin(a) * radius).toNonIndexed();
 });
 
-// Kasuga-style stone lantern (tōrō), about 1.3 tall: stepped hex base with lotus petals, banded
-// column, platform, open firebox with six corner posts, curled hex roof, jewel finial.
+// Kasuga-style stone lantern (tōrō), about 1.3 tall: stepped hex base with carved panels and lotus
+// petals, banded column, panelled platform, firebox with three open sides and three stone panels
+// pierced by a sun and a crescent moon, curled hex roof with corner ribs and fern-curl tips, jewel finial.
 function lantern() {
-  const ring = (r, y) => new THREE.TorusGeometry(r, 0.012, 6, 20).rotateX(Math.PI / 2).translate(0, y, 0).toNonIndexed();
-  const posts = Array.from({ length: 6 }, (_, k) => cyl(0.017, 0.017, 0.22, Math.cos(k * Math.PI / 3) * 0.155, 0.815, Math.sin(k * Math.PI / 3) * 0.155, 6).toNonIndexed());
+  const ring = (r, y, t = 0.012) => new THREE.TorusGeometry(r, t, 6, 20).rotateX(Math.PI / 2).translate(0, y, 0).toNonIndexed();
+  const corner = k => k * Math.PI / 3, face = k => k * Math.PI / 3 + Math.PI / 6;
+  // a slab on hex face k, at distance d from the centre, facing out
+  const onFace = (k, w, h, t, d, y) => { const f = face(k); return box(w, h, t, Math.cos(f) * d, y, Math.sin(f) * d, Math.PI / 2 - f).toNonIndexed(); };
+  const posts = Array.from({ length: 6 }, (_, k) => cyl(0.017, 0.017, 0.22, Math.cos(corner(k)) * 0.155, 0.815, Math.sin(corner(k)) * 0.155, 6).toNonIndexed());
+  const koza = [0, 1, 2, 3, 4, 5].flatMap(k => [onFace(k, 0.12, 0.04, 0.012, 0.243, 0.04), onFace(k, 0.08, 0.035, 0.01, 0.164, 0.64)]); // carved base and platform panels
+  const panels = [1, 3, 5].map(k => onFace(k, 0.15, 0.2, 0.018, 0.136, 0.815)); // closed firebox sides
+  // roof: a rib down each corner, following hexRoof's corner curve, and a fern curl at each tip
+  const ribs = [], tips = [];
+  for (let k = 0; k < 6; k++) {
+    const a = corner(k), pts = [];
+    for (let i = 0; i <= 6; i++) { const t = i / 6, r = 0.34 + (0.07 - 0.34) * t; pts.push(V(Math.cos(a) * r, 0.965 + 0.2 * t ** 1.6 + 0.07 * (1 - t) ** 5 + 0.012, Math.sin(a) * r)); }
+    ribs.push(taperTube(new THREE.CatmullRomCurve3(pts), 0.009, 0.005, 12, 5).toNonIndexed());
+    tips.push(new THREE.TorusGeometry(0.013, 0.006, 6, 10, Math.PI * 1.4).rotateY(-a).translate(Math.cos(a) * 0.345, 1.045, Math.sin(a) * 0.345).toNonIndexed());
+  }
+  // light seen through the panels: a sun disc and a crescent moon, just proud of the stone
+  const out = (g, k, y) => { const f = face(k); return g.rotateY(Math.PI / 2 - f).translate(Math.cos(f) * 0.147, y, Math.sin(f) * 0.147).toNonIndexed(); };
+  const windows = [
+    out(new THREE.CircleGeometry(0.042, 18), 1, 0.82), out(new THREE.CircleGeometry(0.042, 18), 5, 0.82),
+    out(new THREE.RingGeometry(0.026, 0.045, 18, 1, Math.PI * 0.15, Math.PI * 1.1), 3, 0.82),
+  ];
   return {
     stone: mergeGeometries([
       hexPrism(0.27, 0.29, 0.08, 0.04), hexPrism(0.21, 0.24, 0.05, 0.105), ...petals(12, 0.17, 0.14, 0.055),
-      cyl(0.062, 0.075, 0.44, 0, 0.36, 0, 12).toNonIndexed(), ring(0.072, 0.3), ring(0.068, 0.45),
-      hexPrism(0.15, 0.12, 0.05, 0.565), ...petals(12, 0.14, 0.6, 0.045), hexPrism(0.2, 0.17, 0.08, 0.64),
-      hexPrism(0.17, 0.17, 0.03, 0.695), ...posts, hexPrism(0.18, 0.17, 0.03, 0.94),
-      hexPrism(0.3, 0.3, 0.02, 0.965), at(hexRoof(0.34, 0.07, 0.2, 0.07), 0, 0.965, 0),
+      cyl(0.062, 0.075, 0.44, 0, 0.36, 0, 12).toNonIndexed(), ring(0.072, 0.3), ring(0.074, 0.37, 0.015), ring(0.074, 0.39, 0.015), ring(0.068, 0.45), // column, fushi bands
+      hexPrism(0.15, 0.12, 0.05, 0.565), ...petals(12, 0.14, 0.6, 0.045), hexPrism(0.2, 0.17, 0.08, 0.64), ...koza,
+      hexPrism(0.17, 0.17, 0.03, 0.695), ...posts, ...panels, hexPrism(0.18, 0.17, 0.03, 0.94),
+      hexPrism(0.3, 0.3, 0.02, 0.965), at(hexRoof(0.34, 0.07, 0.2, 0.07), 0, 0.965, 0), ...ribs, ...tips,
       at(new THREE.SphereGeometry(0.06, 12, 8).scale(1, 0.5, 1), 0, 1.17, 0).toNonIndexed(), // ukebana
       at(new THREE.SphereGeometry(0.048, 12, 8), 0, 1.22, 0).toNonIndexed(), cyl(0.001, 0.03, 0.06, 0, 1.28, 0, 12).toNonIndexed(), // hōju
     ]),
-    light: hexPrism(0.135, 0.135, 0.2, 0.815),
+    light: mergeGeometries([hexPrism(0.135, 0.135, 0.2, 0.815), ...windows]),
   };
 }
 
 // Box tilted about x (stair handrails).
 const tiltedBox = (w, h, d, ax, x, y, z) => new THREE.BoxGeometry(w, h, d).rotateX(ax).translate(x, y, z);
 
-// Komainu guardian on its pedestal, facing +z: stylised lion-dog in stone.
+// Komainu guardian on its pedestal, facing +z: a seated lion-dog in stone. The pair differ like
+// real ones: the right (x > 0) is "a", mouth open, a paw on a temari ball; the left is "un", closed.
 function komainu(x, z) {
-  const ball = (sx, sy, sz, px, py, pz) => new THREE.SphereGeometry(1, 14, 10).scale(sx, sy, sz).translate(x + px, py, z + pz);
+  const open = x > 0;
+  const ball = (sx, sy, sz, px, py, pz, seg = 14) => new THREE.SphereGeometry(1, seg, Math.round(seg * 0.7)).scale(sx, sy, sz).translate(x + px, py, z + pz);
+  const curls = [];
+  for (let k = 0; k <= 8; k++) { // mane: a ring of tight curls framing the face
+    const t = -1.9 + (k / 8) * 3.8;
+    curls.push(ball(0.036, 0.036, 0.036, Math.sin(t) * 0.115, 0.85 + Math.cos(t) * 0.1, 0.05, 8));
+  }
+  for (const dx of [-0.06, 0, 0.06]) curls.push(ball(0.034, 0.034, 0.03, dx, 0.745, 0.15, 8)); // chest curls
+  const paw = open ? 0.535 : 0.465; // the "a" rests its paw up on the ball
   return [
-    box(0.38, 0.4, 0.38, x, 0.2, z), box(0.44, 0.05, 0.44, x, 0.425, z),
-    ball(0.12, 0.13, 0.17, 0, 0.58, -0.03), ball(0.11, 0.15, 0.11, 0, 0.68, 0.07), // haunches, chest
-    ball(0.1, 0.09, 0.09, 0, 0.84, 0.1), ball(0.12, 0.08, 0.06, 0, 0.83, 0.06), // head, mane
-    ball(0.035, 0.03, 0.05, 0, 0.82, 0.19), ball(0.06, 0.07, 0.04, 0, 0.66, -0.19), // snout, curled tail
-    ...[-0.07, 0.07].flatMap(dx => [ball(0.035, 0.08, 0.035, dx, 0.52, 0.12), ball(0.03, 0.025, 0.03, dx - 0.02 * Math.sign(dx), 0.9, 0.07)]), // forelegs, ears
+    // pedestal: plinth, body with a raised front panel, moulding, cap and the beast's pad
+    box(0.48, 0.08, 0.48, x, 0.04, z), box(0.36, 0.27, 0.36, x, 0.215, z),
+    box(0.26, 0.17, 0.02, x, 0.215, z + 0.185), box(0.02, 0.17, 0.26, x - 0.185, 0.215, z), box(0.02, 0.17, 0.26, x + 0.185, 0.215, z),
+    box(0.41, 0.035, 0.41, x, 0.37, z), box(0.45, 0.05, 0.45, x, 0.41, z), box(0.32, 0.03, 0.4, x, 0.45, z),
+    // body: haunches, hind feet, chest, forelegs, paws
+    ...[-0.075, 0.075].flatMap(dx => [ball(0.085, 0.11, 0.13, dx, 0.57, -0.05), ball(0.04, 0.03, 0.065, dx * 1.2, 0.485, 0.07)]),
+    ball(0.11, 0.15, 0.11, 0, 0.68, 0.06),
+    // forelegs: thick at the shoulder, under the chest, slanting forward to the paws
+    at(new THREE.CylinderGeometry(0.045, 0.03, 0.24, 10), x - 0.06, 0.58, z + 0.13),
+    at(new THREE.CylinderGeometry(0.045, 0.03, open ? 0.17 : 0.24, 10), x + 0.06, open ? 0.615 : 0.58, z + 0.13),
+    ball(0.04, 0.026, 0.05, -0.06, 0.465, 0.17), ball(0.04, 0.026, 0.05, 0.06, paw, 0.17),
+    ...(open ? [ball(0.048, 0.048, 0.048, 0.07, 0.485, 0.18)] : []), // temari ball
+    // head: skull, brow ridges, bulging eyes, snout and nose, jaw (dropped on the "a"), floppy ears
+    ball(0.1, 0.09, 0.09, 0, 0.85, 0.1), ...curls,
+    ...[-0.042, 0.042].flatMap(dx => [ball(0.032, 0.013, 0.022, dx, 0.905, 0.17, 8), ball(0.019, 0.019, 0.016, dx, 0.88, 0.178, 8)]),
+    ball(0.052, 0.036, 0.05, 0, 0.83, 0.18), ball(0.02, 0.016, 0.016, 0, 0.848, 0.228, 8),
+    ball(0.046, 0.02, 0.046, 0, open ? 0.765 : 0.805, open ? 0.175 : 0.17),
+    ...[-0.1, 0.1].map(dx => ball(0.028, 0.022, 0.048, dx, 0.875, 0.07, 8)),
+    // tail: a flame-like plume of curls up the back
+    ball(0.065, 0.05, 0.04, 0, 0.6, -0.19), ball(0.06, 0.06, 0.04, 0, 0.69, -0.21), ball(0.05, 0.05, 0.035, 0, 0.78, -0.18),
+    ...[-0.045, 0.045].map(dx => ball(0.03, 0.03, 0.03, dx, 0.72, -0.2, 8)),
   ];
 }
 

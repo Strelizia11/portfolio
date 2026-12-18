@@ -27,6 +27,9 @@ a { color: inherit; }
 .nav { position: fixed; top: 0; right: 0; z-index: 20; display: flex; gap: clamp(1rem, 3vw, 2.5rem); padding: 1.25rem clamp(1.25rem, 3vw, 2.5rem); }
 .nav a { font-family: var(--display); text-transform: uppercase; font-size: 1.15rem; text-decoration: none; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
 .nav a:hover, .nav a:focus-visible { color: var(--maple); }
+/* Burger, resume link and kanji are phone-only (max-width: 768px); here the links sit in the bar as before. */
+.nav-toggle, .nav-resume, .nav-menu [lang] { display: none; }
+.nav-menu { display: contents; }
 
 /* hero */
 #hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
@@ -50,6 +53,7 @@ main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .hero-intro { max-width: 18.5rem; }
 .hero-intro h2 { margin: 0 0 .4rem; font-family: var(--heading); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; font-size: 1.25rem; color: #fff; }
 .hero-intro p { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: .1em; line-height: 1.45; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
+.hero-actions:not(:has(a)) { display: none; } /* main.js drops the resume link while RESUME_URL is unset */
 .hero-actions { display: inline-flex; align-self: flex-start; background: var(--ink); }
 .btn { font-family: var(--display); text-transform: uppercase; text-decoration: none; padding: .7rem 1.5rem; color: #fff; font-size: 1rem; border-left: 4px solid transparent; }
 .btn + .btn { border-left-color: #fff; }
@@ -67,18 +71,97 @@ main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .section-title { text-shadow: 0 2px 14px rgba(0,0,0,.6); font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(2.5rem, 7vw, 5rem); letter-spacing: .08em; margin: 0 0 2.5rem; }
 .section-title span { color: var(--maple); font-family: var(--jp); font-size: .45em; vertical-align: middle; margin-right: .5em; letter-spacing: .1em; }
 .work-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 2rem; }
-.project-card { background: #151110; border: 1px solid #2a211d; overflow: hidden; }
-.project-card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
-.project-body { padding: 1.25rem; }
-.project-body h3 { font-family: var(--heading); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 1.5rem; margin: 0 0 .4rem; }
-.project-body p { margin: 0 0 1rem; font-size: 1.1rem; line-height: 1.4; }
+/* Project cards as torn washi paper pinned with a red clip. */
+@property --ink-spread { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+@property --curl { syntax: '<length>'; inherits: true; initial-value: 0px; }
+.work-grid { row-gap: 3.5rem; padding-top: 1.5rem; }
+.project-card {
+  position: relative; isolation: isolate; color: #2a1a12;
+  padding: 2.2rem 1.5rem 1.8rem;
+  filter: drop-shadow(0 8px 10px rgba(0,0,0,.45));
+  transform: rotate(-.7deg);
+  transition: transform .45s cubic-bezier(.2,.8,.2,1), filter .45s, --curl .45s cubic-bezier(.2,.8,.2,1);
+}
+.project-card:nth-child(even) { transform: rotate(.6deg); }
+.project-card::before { /* the sheet: torn edge, fibre-flecked paper, bottom-right corner folded back by --curl */
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  clip-path: var(--tear);
+  -webkit-mask-image: linear-gradient(315deg, transparent calc(var(--curl) * .7071), #000 calc(var(--curl) * .7071));
+  mask-image: linear-gradient(315deg, transparent calc(var(--curl) * .7071), #000 calc(var(--curl) * .7071));
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .3 0 0 0 0 .2 0 0 0 .45 -.12'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(17deg, transparent 0 23px, rgba(140,105,70,.12) 23px 24px, transparent 24px 61px),
+    repeating-linear-gradient(-71deg, transparent 0 37px, rgba(140,105,70,.1) 37px 38px, transparent 38px 89px),
+    radial-gradient(120% 90% at 30% 20%, #f6eedd, #eadcc1 70%, #dccaa8);
+}
+.project-card::after { /* the folded-back flap */
+  content: ''; position: absolute; right: 0; bottom: 0; width: var(--curl); height: var(--curl); pointer-events: none;
+  background: linear-gradient(315deg, transparent 50%, #cdb991 50%, #e4d5b8 80%, #efe4cf);
+  filter: drop-shadow(-2px -2px 3px rgba(60,35,15,.3));
+}
+.washi-clip { /* red binder clip at the top edge */
+  position: absolute; left: 50%; top: -.9rem; width: 3.2rem; height: 1.5rem; margin-left: -1.6rem;
+  background: linear-gradient(180deg, #d23a24, #a8231a); border-radius: .25rem .25rem .15rem .15rem;
+  box-shadow: 0 2px 3px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.25);
+}
+.washi-clip::before { /* wire handles */
+  content: ''; position: absolute; left: .55rem; right: .55rem; top: -.75rem; height: .9rem;
+  border: 2px solid #c9c2b6; border-bottom: 0; border-radius: .4rem .4rem 0 0;
+}
+.washi-art { position: relative; }
+.washi-art img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; mix-blend-mode: multiply; filter: grayscale(.85) sepia(.55) contrast(1.05) brightness(.97); }
+.washi-art::after { /* full colour, bleeding out from a corner like ink into paper */
+  content: ''; position: absolute; inset: 0; background: var(--art) center / cover no-repeat;
+  -webkit-mask-image: radial-gradient(circle at 20% 80%, #000 calc(var(--ink-spread) - 18%), transparent var(--ink-spread));
+  mask-image: radial-gradient(circle at 20% 80%, #000 calc(var(--ink-spread) - 18%), transparent var(--ink-spread));
+  transition: --ink-spread .9s cubic-bezier(.2,.7,.2,1);
+}
+.washi-seal { /* hanko stamp with the project's number */
+  position: absolute; right: 1.1rem; top: 1.4rem; display: grid; place-items: center;
+  width: 2.5rem; height: 2.5rem; border: 2px solid #f3e6cf; outline: 2px solid #b3201a;
+  background: #b3201a; color: #f3e6cf; font-family: var(--jp); font-size: 1.3rem;
+  transform: rotate(-8deg); opacity: .92;
+}
+.project-body { padding: 1.1rem 0 0; }
+.project-body h3 { font-family: var(--heading); font-weight: 400; text-transform: uppercase; letter-spacing: .05em; font-size: 1.5rem; margin: 0 0 .4rem; color: #24150e; }
+.project-body p { margin: 0 0 1rem; font-size: 1.1rem; line-height: 1.4; color: #3a2418; }
+.project-card .project-tags li { border-color: #9a3020; color: #7a1e12; }
+.project-card .project-links a { color: #24150e; }
+.project-card .project-links a:hover, .project-card .project-links a:focus-visible { color: #a8231a; }
+
+/* Hover or keyboard focus: the sheet lifts, its corner curls up, colour inks into the picture. */
+.project-card:hover, .project-card:focus-within {
+  transform: translateY(-8px) rotate(0deg); --curl: 2.6rem;
+  filter: drop-shadow(0 18px 18px rgba(0,0,0,.5));
+}
+.project-card:hover .washi-art::after, .project-card:focus-within .washi-art::after { --ink-spread: 140%; }
 .project-tags, .skills, .socials { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .project-tags li, .skills li { border: 1px solid var(--rust); color: var(--rust); padding: .15rem .6rem; font-size: .95rem; }
 .project-links { display: flex; gap: 1.25rem; margin-top: 1rem; }
 .project-links a, .socials a { font-family: var(--display); text-transform: uppercase; text-decoration: none; border-bottom: 2px solid var(--maple); }
 .work-empty { font-size: 1.3rem; }
-.about-body { max-width: 44rem; }
+.about-body { /* solid ink panel so text reads over the busy 3D scene behind it */
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: 3rem;
+  padding: clamp(1.5rem, 4vw, 2.75rem);
+  background: rgba(16, 11, 9, .88); border: 1px solid rgba(201, 80, 42, .35); border-radius: 4px;
+  box-shadow: 0 20px 50px rgba(0,0,0,.45);
+}
+.about-body > p { grid-column: 1 / -1; } /* intro spans both columns */
+.about-col > :first-child { margin-top: 0; }
+.about-heading { font-family: var(--heading); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; font-size: 2rem; color: var(--maple); margin: 2.5rem 0 1rem; }
+.about-body h4 { font-family: var(--display); font-weight: 400; font-size: 1.4rem; margin: 0 0 .2rem; }
+.about-body .edu-meta { font-size: 1rem; opacity: .8; margin: 0 0 .25rem; line-height: 1.4; }
+.edu { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1.25rem; }
+.edu-logo { flex: none; width: 4.5rem; height: 4.5rem; object-fit: contain; border-radius: 50%; background: #f3ead8; padding: .35rem; box-shadow: 0 0 0 2px var(--maple), 0 4px 10px rgba(0,0,0,.4); }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 1.25rem; border-left: 2px solid var(--maple); }
+.timeline li { position: relative; margin-bottom: 1.6rem; }
+.timeline li::before { content: ''; position: absolute; left: calc(-1.25rem - 6px); top: .45rem; width: 10px; height: 10px; border-radius: 50%; background: var(--maple); }
+.about-body .timeline p:not(.edu-meta) { font-size: 1.1rem; margin: .3rem 0 0; }
+.certs { margin: 0; padding-left: 1.2rem; font-size: 1.1rem; line-height: 1.6; }
 .about-body p, .contact-lead { font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.5; margin: 0 0 2rem; }
+.rates { list-style: none; margin: 0; padding: 0; font-size: 1.15rem; }
+.rates li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px dashed rgba(201, 80, 42, .35); }
+.rates strong { font-family: var(--display); font-weight: 400; font-size: 1.4rem; color: var(--maple); white-space: nowrap; }
 .contact-email { display: inline-block; font-family: var(--display); font-size: clamp(1.8rem, 5vw, 3.5rem); text-decoration: none; color: var(--cream); border-bottom: 4px solid var(--maple); margin-bottom: 2rem; }
 .contact-email:hover, .contact-email:focus-visible { color: var(--maple); }
 #contact { min-height: 70vh; }
@@ -87,12 +170,48 @@ a:focus-visible { outline: 2px solid var(--maple); outline-offset: 3px; }
 
 @media (max-width: 768px) {
   .side-tab { display: none; }
-  .tagline { padding-top: 30vh; }
+  .tagline { padding-top: 24vh; }
+  #contact { padding-bottom: 42vh; } /* the portrait burns in here (main.js) */
+  .tagline-top { font-size: .95rem; }
+  .tagline-bottom { font-size: 1.5rem; }
   .hero-intro p { font-size: 1rem; }
   .hero-overlay { background: linear-gradient(0deg, rgba(11,11,11,.7), rgba(11,11,11,0) 60%); }
   main::before { background: rgba(11,11,11,.6); }
+  .hero-actions { display: none; } /* the resume link lives in the burger menu */
+  .hero-overlay { padding-bottom: 1rem; }
+
+  /* Burger: a small red sun, top right. Its bars fold into an X when open. */
+  .nav { left: 0; justify-content: flex-end; padding: .9rem 1rem; pointer-events: none; }
+  .nav-toggle { pointer-events: auto; position: relative; z-index: 2; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: var(--maple); color: var(--cream); cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,.4); transition: background-color .3s; }
+  .nav-toggle:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
+  .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { display: block; width: 1.3rem; height: 2px; background: currentColor; transition: transform .35s cubic-bezier(.7,0,.2,1), background-color .2s; }
+  .nav-toggle span { position: relative; }
+  .nav-toggle span::before, .nav-toggle span::after { content: ''; position: absolute; left: 0; }
+  .nav-toggle span::before { top: -6px; }
+  .nav-toggle span::after { top: 6px; }
+  .is-open .nav-toggle span { background: transparent; }
+  .is-open .nav-toggle span::before { transform: translateY(6px) rotate(45deg); }
+  .is-open .nav-toggle span::after { transform: translateY(-6px) rotate(-45deg); }
+
+  /* Menu: ink washes out from the sun to fill the screen, then the links rise in one by one. */
+  .nav-menu {
+    pointer-events: auto; position: fixed; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.4rem;
+    background: radial-gradient(circle at 50% 115%, rgba(200,35,27,.35), transparent 55%), rgba(11,11,11,.97);
+    clip-path: circle(0 at calc(100% - 2.5rem) 2.4rem); visibility: hidden;
+    transition: clip-path .6s cubic-bezier(.7,0,.2,1), visibility 0s .6s;
+  }
+  .is-open .nav-menu { clip-path: circle(150% at calc(100% - 2.5rem) 2.4rem); visibility: visible; transition: clip-path .6s cubic-bezier(.7,0,.2,1); }
+  .nav-menu a { display: flex; flex-direction: column; align-items: center; font-family: var(--title); font-size: 2.4rem; letter-spacing: .12em; padding: .2rem 1rem; opacity: 0; transform: translateY(1.25rem); transition: opacity .2s, transform .2s, color .2s; }
+  .is-open .nav-menu a { opacity: 1; transform: none; transition: opacity .45s calc(.25s + var(--i) * .07s), transform .45s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--i) * .07s), color .2s; }
+  .nav-menu [lang] { display: block; font-family: var(--jp); font-size: .9rem; letter-spacing: .3em; color: var(--maple); text-shadow: none; }
+  .nav-menu .nav-resume { margin-top: 1rem; font-family: var(--display); font-size: 1.2rem; letter-spacing: .08em; padding: .7rem 1.6rem; background: var(--rust); color: var(--ink); text-shadow: none; }
+  .nav-menu .nav-resume:hover, .nav-menu .nav-resume:focus-visible { background: var(--cream); color: var(--ink); }
+  .menu-open, .menu-open body { overflow: hidden; } /* nav.js: no page scroll under the open menu */
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  .project-card, .washi-art::after { transition: none !important; }
+  .nav-menu, .nav-menu a, .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { transition: none !important; }
 }

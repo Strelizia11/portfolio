@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { cameraZAt, overlayAt, tiltFrom } from '../src/hero/motion.js';
+import { cameraZAt, overlayAt, tiltFrom, tiltFromGyro } from '../src/hero/motion.js';
 
 test('camera z follows progress, clamped', () => {
   expect(cameraZAt(0, 10)).toBe(10);
@@ -33,4 +33,11 @@ test('pose follows scroll keys, eased and clamped', async () => {
   expect(poseAt(150, keys).pos[0]).toBeCloseTo(5);
   expect(poseAt(125, keys).pos[0]).toBeLessThan(2.5); // eased start
   expect(poseAt(999, keys).pos).toEqual([5, 5, 5]); // zero-length segment: lands on the last key
+});
+
+test('gyro tilt matches mouse directions, relative to the rest angle, clamped', () => {
+  expect(tiltFromGyro(40, 0, 40)).toEqual({ x: 0, y: -0 });
+  expect(tiltFromGyro(60, 0, 40).x).toBeCloseTo(tiltFrom(50, 100, 100, 100).x); // leaning forward = pointer at the bottom
+  expect(tiltFromGyro(40, 20, 40).y).toBeCloseTo(tiltFrom(100, 50, 100, 100).y); // tilting right = pointer at the right
+  expect(tiltFromGyro(40, 90, 40).y).toBeCloseTo(-0.04); // clamped
 });

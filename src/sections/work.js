@@ -5,14 +5,29 @@ const el = (tag, cls, text) => {
   return n;
 };
 
+const KANJI = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+// Each project is a sheet of torn washi paper pinned with a red clip: the image in ink-wash tones,
+// a hanko seal with the project's number. styles.css does the lift, corner curl and colour reveal.
+
+// A rough edge all round, in percentages, so every sheet tears differently.
+export function tornEdge(rand = Math.random) {
+  const j = () => (rand() * 1.4).toFixed(2), pts = [];
+  for (let x = 0; x < 100; x += 3 + rand() * 4) pts.push(`${x.toFixed(1)}% ${j()}%`);
+  for (let y = 0; y < 100; y += 2 + rand() * 3) pts.push(`${(100 - j()).toFixed(2)}% ${y.toFixed(1)}%`);
+  for (let x = 100; x > 0; x -= 3 + rand() * 4) pts.push(`${x.toFixed(1)}% ${(100 - j()).toFixed(2)}%`);
+  for (let y = 100; y > 0; y -= 2 + rand() * 3) pts.push(`${j()}% ${y.toFixed(1)}%`);
+  return `polygon(${pts.join(', ')})`;
+}
 export function renderProjects(list, root) {
   root.replaceChildren();
   if (!list.length) {
     root.append(el('p', 'work-empty', 'Projects coming soon.'));
     return;
   }
-  for (const p of list) {
+  list.forEach((p, i) => {
     const card = el('article', 'project-card');
+    card.style.setProperty('--tear', tornEdge());
     const img = el('img');
     img.src = p.image;
     img.alt = p.title;
@@ -32,9 +47,16 @@ export function renderProjects(list, root) {
       links.append(a);
     }
     if (links.children.length) body.append(links);
-    card.append(img, body);
+    const art = el('div', 'washi-art');
+    art.style.setProperty('--art', `url(${JSON.stringify(p.image)})`); // the full-colour copy the ink reveal uses
+    art.append(img);
+    const clip = el('span', 'washi-clip');
+    const seal = el('span', 'washi-seal', KANJI[i] ?? String(i + 1));
+    clip.setAttribute('aria-hidden', 'true');
+    seal.setAttribute('aria-hidden', 'true');
+    card.append(clip, art, seal, body);
     root.append(card);
-  }
+  });
 }
 
 export function setResumeLink(a, url) {

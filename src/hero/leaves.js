@@ -61,7 +61,7 @@ export function createMist(scene) {
     1, 64
   );
   fade.needsUpdate = true;
-  // renderOrder 2.5: between trees and sun; 4.5: between title and portrait
+  // renderOrder 2.5: between trees and sun; 4.5: between portrait and branches
   const planes = [[-23, 2.5], [-9, 4.5]].map(([z, order], i) => {
     const mat = new THREE.MeshBasicMaterial({ color: '#efe2cc', alphaMap: fade, transparent: true, opacity: 0.1, depthWrite: false });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(60, 6), mat);

@@ -14,9 +14,14 @@
 <body>
   <canvas id="hero-canvas" aria-hidden="true"></canvas>
   <header class="nav">
-    <a href="#work">Work</a>
-    <a href="#about">About</a>
-    <a href="#contact">Contact</a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu"><span></span></button>
+    <nav id="nav-menu" class="nav-menu" aria-label="Sections">
+      <a href="#work" style="--i:0"><span lang="ja" aria-hidden="true">作品</span>Work</a>
+      <a href="#about" style="--i:1"><span lang="ja" aria-hidden="true">自己紹介</span>About</a>
+      <a href="#rates" style="--i:2"><span lang="ja" aria-hidden="true">料金</span>Rates</a>
+      <a href="#contact" style="--i:3"><span lang="ja" aria-hidden="true">連絡</span>Contact</a>
+      <a class="nav-resume" href="/salazar_jhomar_resume.pdf" download style="--i:4">Download resume</a>
+    </nav>
   </header>
 
   <main>
@@ -32,8 +37,7 @@
           <p>I'm Jhomar Salazar. A creative eye, a full stack mindset, and a drive to build thoughtful digital experiences.</p>
         </div>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#work">View my work</a>
-          <a class="btn" href="/resume.pdf" download>Download resume</a>
+          <a class="btn btn-primary" href="/salazar_jhomar_resume.pdf" download>Download resume</a>
         </div>
         <aside class="side-tab" aria-label="A world of creation">
           <span lang="ja">創造の世界</span>
@@ -50,20 +54,108 @@
     <section id="about" class="section">
       <h2 class="section-title"><span lang="ja">自己紹介</span> About</h2>
       <div class="about-body">
-        <p>I'm Jhomar Salazar, a full stack developer who cares as much about how a product feels as how it works. I build from database to interface, and I like turning rough ideas into things people enjoy using.</p>
+        <p>I'm Jhomar Salazar, an IT student and full stack developer from Pangasinan. I build responsive web interfaces, business systems and Android apps, from the database and API to authentication, email automation and deployment.</p>
+
+        <div class="about-col">
+        <h3 class="about-heading">Education</h3>
+        <div class="edu">
+          <img class="edu-logo" src="/logos/udd.webp" alt="Universidad de Dagupan seal" width="96" height="96" loading="lazy">
+          <div>
+            <h4>Universidad de Dagupan</h4>
+            <p class="edu-meta">BS Information Technology · Dagupan, Pangasinan · Expected July 2028 · GWA 95.33</p>
+            <p class="edu-meta">University Presidential Scholar</p>
+          </div>
+        </div>
+        <div class="edu">
+          <img class="edu-logo" src="/logos/dost.svg" alt="Department of Science and Technology seal" width="96" height="96" loading="lazy">
+          <div>
+            <h4>DOST-SEI Undergraduate Scholar</h4>
+            <p class="edu-meta">Department of Science and Technology – Science Education Institute scholarship</p>
+          </div>
+        </div>
+
+        <div>
+        <h3 class="about-heading">Skills</h3>
         <ul class="skills">
-          <li>JavaScript / TypeScript</li><li>React / Next.js</li><li>Node.js</li><li>SQL / PostgreSQL</li><li>Three.js</li><li>UI design</li>
+          <li>Java</li><li>Python</li><li>JavaScript</li><li>TypeScript</li><li>PHP</li><li>SQL</li>
+          <li>React</li><li>Vite</li><li>Tailwind CSS</li><li>Node.js</li><li>Express</li><li>Laravel</li>
+          <li>MySQL</li><li>PostgreSQL</li><li>MongoDB</li><li>SQLite</li><li>Supabase</li>
+          <li>Vercel</li><li>Render</li><li>Cloudflare</li><li>GitHub Actions</li><li>Android Studio</li>
         </ul>
+
+        </div>
+        <div>
+        <h3 class="about-heading">Certifications &amp; awards</h3>
+        <ul class="certs">
+          <li>Professional Civil Service Examination Passer (2025)</li>
+          <li>Enactus National Innovation Summit Semi-Finalist (2026)</li>
+          <li>MERN LastMile 2026 Internship Program, Philippines (remote)</li>
+          <li>Cisco CCNA: Introduction to Networks</li>
+          <li>MongoDB Certified Student</li>
+          <li>AI Essentials: Theory and Practice, UP Open University</li>
+        </ul>
+        </div>
+        </div>
+        <div class="about-col">
+        <h3 class="about-heading">Experience</h3>
+        <ol class="timeline">
+          <li>
+            <h4>Full Stack Developer · LAN Solar</h4>
+            <p class="edu-meta">Nov 2026 – Present · Next.js, TypeScript, Tailwind CSS, Drizzle, Neon Postgres</p>
+            <p>Website and admin panel for a solar and CCTV installer: estimators priced from an editable price list, PDF quotations on long bond paper, inquiry tracking with rate limiting, and project photo galleries.</p>
+          </li>
+          <li>
+            <h4>Co-Founder &amp; Full Stack Developer · e-Panunot</h4>
+            <p class="edu-meta">Sep 2026 – Present · React, Laravel, MySQL, Google OAuth</p>
+            <p>Academic workflow platform for students, class mayors and administrators: role-based dashboards, 14 Laravel models, block enrollment, Google Calendar links, and offline task caching with queued sync.</p>
+          </li>
+          <li>
+            <h4>Frontend Developer · NursePath</h4>
+            <p class="edu-meta">Aug 2026 – Present · Node.js, Vanilla JS, Tailwind CSS, PWA</p>
+            <p>Responsive 1–3 column layouts for a clinical-reference PWA, better contrast for small screens and low light, persistent themes with no start-up flash, and a cleaner split into modules.</p>
+          </li>
+          <li>
+            <h4>Co-Founder &amp; Lead Backend Developer · Orcha</h4>
+            <p class="edu-meta">Jan 2026 – Present · PHP, MySQL, Brevo, Cron, REST API</p>
+            <p>Led the platform and wrote about 75% of its API, hardened it with 6 security controls, built offline QR attendance with CSV export, and ran deployment and scheduled email.</p>
+          </li>
+        </ol>
+
+        </div>
+      </div>
+    </section>
+
+    <section id="rates" class="section">
+      <h2 class="section-title"><span lang="ja">料金</span> Rates</h2>
+      <div class="about-body">
+        <p>Freelance starting prices in Philippine pesos. Final quotes depend on scope; message me with what you need.</p>
+        <div class="about-col">
+          <h3 class="about-heading">Packages</h3>
+          <ul class="rates">
+            <li><span>Static website</span><strong>from ₱15,000</strong></li>
+            <li><span>Website with admin panel</span><strong>from ₱25,000</strong></li>
+            <li><span>Website + mobile app (iOS &amp; Android)</span><strong>from ₱50,000</strong></li>
+          </ul>
+        </div>
+        <div class="about-col">
+          <h3 class="about-heading">Extras</h3>
+          <ul class="rates">
+            <li><span>Online payments</span><strong>+₱7,000</strong></li>
+            <li><span>Interactive map</span><strong>+₱5,000</strong></li>
+            <li><span>User accounts</span><strong>+₱10,000</strong></li>
+            <li><span>Maintenance</span><strong>₱2,500–7,500 / month</strong></li>
+          </ul>
+        </div>
       </div>
     </section>
 
     <section id="contact" class="section">
       <h2 class="section-title"><span lang="ja">連絡</span> Contact</h2>
       <p class="contact-lead">Have a project or a role in mind? Let's talk.</p>
-      <a class="contact-email" href="mailto:hello@example.com">hello@example.com</a>
+      <a class="contact-email" href="mailto:salazarjhomar28@gmail.com">salazarjhomar28@gmail.com</a>
       <ul class="socials">
-        <li><a href="https://github.com/" target="_blank" rel="noopener">GitHub</a></li>
-        <li><a href="https://www.linkedin.com/" target="_blank" rel="noopener">LinkedIn</a></li>
+        <li><a href="https://github.com/Strelizia11" target="_blank" rel="noopener">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/jhomar-salazar" target="_blank" rel="noopener">LinkedIn</a></li>
       </ul>
     </section>
   </main>

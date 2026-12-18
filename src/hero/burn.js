@@ -52,7 +52,21 @@ export function burnAway(mat, burn) {
           vec2 bc = abs(vMapUv - 0.5);
           float burnF = 0.6 * bFbm(vec3(vMapUv * 6.0, 0.0)) + 0.4 * (1.0 - 2.0 * max(bc.x, bc.y));
           if (burnF < burn) discard;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, EMBER * 1.4, (1.0 - smoothstep(burn, burn + 0.03, burnF)) * step(0.001, burn));
+          if (burn > 0.001) {
+            float d = burnF - burn; // how far this pixel is from the burning edge
+            // Scorch: paper browns, then blackens, just ahead of the flame.
+            float charF = 1.0 - smoothstep(0.0, 0.08, d);
+            vec3 col = mix(gl_FragColor.rgb, vec3(0.22, 0.1, 0.03), 0.9 * sqrt(charF));
+            col *= 1.0 - 0.7 * charF * charF;
+            // Glowing edge: white-hot at the very rim, cooling through orange to deep red.
+            float g = 1.0 - smoothstep(0.0, 0.04, d);
+            vec3 fire = mix(vec3(0.55, 0.06, 0.02), EMBER, smoothstep(0.15, 0.6, g));
+            fire = mix(fire, vec3(1.0, 0.92, 0.65), smoothstep(0.8, 1.0, g));
+            // Flicker and sparks change as the burn advances, so the fire looks alive while scrolling.
+            float flick = 0.7 + 0.6 * bNoise(vec3(vMapUv * 38.0, burn * 30.0));
+            float spark = step(0.94, bHash(floor(vec3(vMapUv * 140.0, burn * 45.0)))) * (1.0 - smoothstep(0.0, 0.07, d));
+            gl_FragColor.rgb = mix(col, fire * 1.3 * flick, g * 0.95) + spark * vec3(1.0, 0.7, 0.3);
+          }
         #endif`);
   };
   return mat;
