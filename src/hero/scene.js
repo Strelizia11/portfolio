@@ -2,18 +2,28 @@ import * as THREE from 'three';
 import { LAYERS, planeSize, visibleSize } from './layers.js';
 import { frameFor } from './framing.js';
 import { placeholderTexture, titleTexture } from './art.js';
+import { loadArt } from './textures.js';
 
 const FOV = 36;
 export const INTRO_Z = 3; // the load-in dolly starts this far behind the rest position
-const TITLE_SPAN = 0.88; // share of screen width the JHOMAR letters fill
-const MIN_FRAME_MS = 13; // ~72 fps cap: a 144 Hz screen would otherwise redraw twice as often for no visible gain
+const TITLE_SPAN = { wide: 0.88, tall: 0.85 }; // share of screen width the JHOMAR letters fill; phones keep room for the tilt
+// Shortest time between frames. Every refresh of a 60 or 90 Hz screen, every other one above that:
+// drawing twice as often there shows no gain.
+const MIN_FRAME_MS = 9.5;
+// On a phone where nothing has been scrolled or tilted for a while only leaves and flames move:
+// half the frames are enough, and it runs cooler.
+const CALM_FRAME_MS = 31, CALM_AFTER_MS = 2000;
+const SLOW_FRAME_MS = 24, STEP_DOWN = 0.8, LOWEST = 0.62; // see keepUp
 
 export function createHero(canvas, opts = {}) {
   const renderer = opts.renderer ?? new THREE.WebGLRenderer({ canvas, antialias: (globalThis.devicePixelRatio || 1) < 1.5, alpha: false }); // MSAA only where pixels are big enough for the 3D set's edges to show steps
-  const loader = opts.loader ?? new THREE.TextureLoader();
+  if (!import.meta.env.DEV) renderer.debug.checkShaderErrors = false; // checking makes the page wait for the graphics card
+  const loader = opts.loader ?? { loadAsync: loadArt };
   // Phones: 1.5x is plenty on a small screen and cuts the pixels drawn per frame roughly in half vs 2x.
-  const coarse = globalThis.matchMedia?.('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(globalThis.devicePixelRatio || 1, coarse ? 1.5 : 2));
+  const coarse = !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const fullRatio = Math.min(globalThis.devicePixelRatio || 1, coarse ? 1.5 : 2);
+  let ratio = fullRatio;
+  renderer.setPixelRatio(ratio);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#efe2cc');
@@ -44,11 +54,7 @@ export function createHero(canvas, opts = {}) {
     const mesh = newMesh(layer.color, i);
     mesh.position.z = layer.z;
     meshes.set(layer.name, mesh);
-    if (layer.name === 'title') {
-      const t = (opts.title ?? titleTexture)();
-      if (t) applyTexture(mesh.material, t);
-      return Promise.resolve();
-    }
+    if (layer.name === 'title') return Promise.resolve(opts.titleFont).then(drawTitle, drawTitle); // needs its web font
     if (layer.drawn) {
       usePlaceholder(layer, mesh);
       return Promise.resolve();
@@ -85,7 +91,7 @@ export function createHero(canvas, opts = {}) {
     });
   }
 
-  const state = { restZ: 10, progress: 0, tiltX: 0, tiltY: 0, w: 1, h: 1 };
+  const state = { restZ: 10, progress: 0, eyeX: 0, eyeY: 0, w: 1, h: 1 };
   const hooks = [];
   let raf = 0, running = false, last = 0;
 
@@ -101,7 +107,7 @@ export function createHero(canvas, opts = {}) {
       if (l.name === 'title') {
         // Fit the title to screen width (letters span 80% of the texture), 36% from the top (16.5% on portrait).
         const v = visibleSize(l.z, f.cameraZ, FOV, aspect);
-        const w = (v.w * TITLE_SPAN) / 0.8;
+        const w = (v.w * (aspect < 1 ? TITLE_SPAN.tall : TITLE_SPAN.wide)) / 0.8;
         mesh.scale.set(w, w / (16 / 9), 1);
         mesh.position.y = v.h * (0.5 - (aspect < 1 ? 0.165 : 0.36)); // higher on portrait, clear of the tagline
         continue;
@@ -115,13 +121,50 @@ export function createHero(canvas, opts = {}) {
     hooks.forEach(fn => fn.resize?.(state));
   }
 
+  function drawTitle() {
+    const t = (opts.title ?? titleTexture)();
+    if (!t) return;
+    const { material } = meshes.get('title');
+    material.map?.dispose();
+    applyTexture(material, t);
+  }
+
+  // `stirred`: when something last moved that the visitor would notice, and what it was then.
+  let stirred = 0, seen = { x: 0, y: 0, scroll: 0 };
+  const stir = change => { Object.assign(seen, change); stirred = last; };
+
   function frame(now) {
-    if (running && now >= last && now - last < MIN_FRAME_MS) { raf = requestAnimationFrame(frame); return; }
+    const calm = coarse && now - stirred > CALM_AFTER_MS;
+    if (now < last || now - last >= (calm ? CALM_FRAME_MS : MIN_FRAME_MS)) {
+      if (speed && !calm) speed(now - last);
+      draw(now);
+    }
+    if (running) raf = requestAnimationFrame(frame);
+  }
+
+  function draw(now) {
     const dt = Math.min(Math.max(0, (now - last) / 1000 || 0), 0.05);
     last = now;
     hooks.forEach(fn => fn.update?.(dt, state, camera));
     renderer.render(scene, camera);
-    if (running) raf = requestAnimationFrame(frame);
+  }
+
+  // Lowers the resolution a step at a time while the device is too slow for it. Where a step does
+  // not make frames any faster (a browser saving power, a busy page) it is undone and that is that.
+  let speed = null;
+  function keepUp() {
+    let total = 0, frames = 0, before = 0, previous = ratio;
+    const set = r => { previous = ratio; ratio = r; renderer.setPixelRatio(r); };
+    speed = ms => {
+      if (ms > 150) return; // a one-off stall, or back from another tab
+      total += ms;
+      if (++frames < 60) return;
+      const average = total / frames;
+      total = frames = 0;
+      if (before && average > before * 0.9) { set(previous); speed = null; return; }
+      before = 0;
+      if (average > SLOW_FRAME_MS && ratio * STEP_DOWN > fullRatio * LOWEST) { before = average; set(ratio * STEP_DOWN); }
+    };
   }
 
   return {
@@ -130,18 +173,31 @@ export function createHero(canvas, opts = {}) {
     resize,
     // Motion modules plug in here: { update(dt, state, camera), resize(state) }
     use(hook) { hooks.push(hook); hook.resize?.(state); },
-    // Canvas text needs the web font: call again once document.fonts has it.
-    refreshTitle() {
-      const t = (opts.title ?? titleTexture)();
-      if (!t) return;
-      meshes.get('title').material.map?.dispose();
-      applyTexture(meshes.get('title').material, t);
+    refreshTitle: drawTitle, // call again if the font arrives late
+    keepUp, // call once loading is over: from then on a device that is too slow gets fewer pixels
+    setScroll(y, progress) {
+      state.scrollY = y; state.progress = progress;
+      if (y !== seen.scroll) stir({ scroll: y });
     },
-    setProgress(p) { state.progress = p; },
-    setTilt(x, y) { state.tiltX = x; state.tiltY = y; },
-    renderOnce() { frame(performance.now()); },
-    start() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); },
+    // Where the viewer is looking from, see gyro.js.
+    setEye(x, y) {
+      state.eyeX = x; state.eyeY = y;
+      if (Math.abs(x - seen.x) + Math.abs(y - seen.y) > 0.04) stir({ x, y }); // more than a trembling hand
+    },
+    renderOnce() { draw(performance.now()); },
+    start() { if (running) return; running = true; last = stirred = performance.now(); raf = requestAnimationFrame(frame); },
     stop() { running = false; cancelAnimationFrame(raf); },
+  };
+}
+
+// Scene hook: the camera glides in from INTRO_Z behind its resting place, fast at first.
+export function openingGlide(seconds = 1.6) {
+  let t = 0;
+  return {
+    update(dt, state) {
+      t = Math.min(1, t + dt / seconds);
+      state.intro = INTRO_Z * (1 - t) ** 4;
+    },
   };
 }
 

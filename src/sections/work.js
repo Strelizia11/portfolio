@@ -19,6 +19,7 @@ export function tornEdge(rand = Math.random) {
   for (let y = 100; y > 0; y -= 2 + rand() * 3) pts.push(`${j()}% ${y.toFixed(1)}%`);
   return `polygon(${pts.join(', ')})`;
 }
+
 export function renderProjects(list, root) {
   root.replaceChildren();
   if (!list.length) {
@@ -57,6 +58,17 @@ export function renderProjects(list, root) {
     card.append(clip, art, seal, body);
     root.append(card);
   });
+}
+
+// Touch screens have no hover to ink the colour in, so there a card gets it while it is around the
+// middle of the screen (styles.css, .in-view).
+export function colourInView(root) {
+  if (!matchMedia('(hover: none)').matches || !window.IntersectionObserver) return;
+  const watch = new IntersectionObserver(
+    entries => entries.forEach(e => e.target.classList.toggle('in-view', e.isIntersecting)),
+    { rootMargin: '-30% 0px -30% 0px' },
+  );
+  root.querySelectorAll('.project-card').forEach(card => watch.observe(card));
 }
 
 export function setResumeLink(a, url) {

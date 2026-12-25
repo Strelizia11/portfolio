@@ -11,14 +11,23 @@ test('hasWebGL is false where no context is available (jsdom)', () => {
   expect(hasWebGL()).toBe(false);
 });
 
-test('static hero keeps overlay and buttons, drops canvas', () => {
-  document.body.innerHTML = `<section id="hero"><h1 class="sr-only">Jhomar Salazar</h1><canvas id="hero-canvas"></canvas>
-    <div class="hero-overlay"><a href="#work">View my work</a><a href="/resume.pdf" download>Download resume</a></div></section>`;
+// The parts of index.html the static hero touches, nested as they are there.
+const PAGE = `<div id="backdrop"><canvas id="hero-canvas"></canvas><div id="scrim"></div></div>
+  <main><section id="hero"><div class="hero-stage"><div class="hero-overlay"><h1 class="sr-only">Jhomar Salazar</h1>
+    <a href="#work">View my work</a><a href="/resume.pdf" download>Download resume</a></div></div></section></main>`;
+
+test('static hero keeps the text and buttons and shows the real heading', () => {
+  document.body.innerHTML = PAGE;
   const hero = document.getElementById('hero');
   applyStaticHero(hero);
   expect(hero.classList.contains('hero--static')).toBe(true);
-  expect(hero.querySelector('canvas')).toBeNull();
   expect(hero.querySelector('.hero-overlay a[href="#work"]')).not.toBeNull();
   expect(hero.querySelector('.hero-overlay a[download]')).not.toBeNull();
   expect(hero.querySelector('h1').classList.contains('sr-only')).toBe(false);
+});
+
+test('static hero leaves no 3D layer behind, not even an empty dark one', () => {
+  document.body.innerHTML = PAGE;
+  applyStaticHero(document.getElementById('hero'));
+  expect(document.querySelector('canvas, #scrim, #backdrop')).toBeNull();
 });

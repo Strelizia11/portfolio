@@ -1,13 +1,21 @@
-@font-face { font-family: 'Posey'; src: url('/fonts/Posey Regular.otf') format('opentype'); font-display: swap; }
-@font-face { font-family: 'Bearhug'; src: url('/fonts/bearhug.woff2') format('woff2'); font-display: swap; }
-/* Latin-only subset of nagayama_kai08.otf (15 MB with the Japanese glyphs) */
-@font-face { font-family: 'Nagayama Kai'; src: url('/fonts/nagayama-kai-latin.woff2') format('woff2'); font-display: swap; }
+/* Self-hosted, cut down to the characters the site can show (Latin letters; for Japanese only the
+   kanji used here): run scripts/fonts.py after adding a kanji. Licences: public/fonts/OFL.txt */
+@font-face { font-family: 'Posey'; src: url('/fonts/posey.woff2') format('woff2'); font-display: swap; }
+/* This is a demo version, which draws a "DEMO" logo for &, -, ', 4 and others: use it for letters and basic
+   punctuation only, so the rest comes from the next font in --heading. */
+@font-face { font-family: 'Bearhug'; src: url('/fonts/bearhug.woff2') format('woff2'); font-display: swap; unicode-range: U+20, U+2C, U+2E, U+3A-3B, U+3F, U+41-5A, U+61-7A; }
+@font-face { font-family: 'Nagayama Kai'; src: url('/fonts/nagayama-kai.woff2') format('woff2'); font-display: swap; } /* capitals only */
+@font-face { font-family: 'Bebas Neue'; src: url('/fonts/bebas-neue.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Montserrat'; font-weight: 800; src: url('/fonts/montserrat-800.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Vollkorn SC'; font-weight: 700; src: url('/fonts/vollkorn-sc-700.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Shippori Mincho'; font-weight: 600; src: url('/fonts/shippori-mincho-600.woff2') format('woff2'); font-display: swap; }
 
 :root {
   --cream: #efe2cc;
   --rust: #b5835a;
   --ink: #0b0b0b;
   --maple: #c8231b;
+  --maple-text: #ee5a41; /* the same red, light enough to read as text on the dark panels */
   --title: 'Posey', Impact, sans-serif;                        /* Canva: Posey */
   --heading: 'Bearhug', 'Bebas Neue', Impact, sans-serif;     /* Canva: Bearhug */
   --display: 'Bebas Neue', 'Arial Narrow', sans-serif;        /* Canva: Bebas Neue (nav, buttons) */
@@ -26,31 +34,51 @@ a { color: inherit; }
 /* nav */
 .nav { position: fixed; top: 0; right: 0; z-index: 20; display: flex; gap: clamp(1rem, 3vw, 2.5rem); padding: 1.25rem clamp(1.25rem, 3vw, 2.5rem); }
 .nav a { font-family: var(--display); text-transform: uppercase; font-size: 1.15rem; text-decoration: none; color: #fff; text-shadow: 0 1px 8px rgba(0,0,0,.45); }
-.nav a:hover, .nav a:focus-visible { color: var(--maple); }
+.nav a:hover, .nav a:focus-visible { color: var(--maple-text); }
 /* Burger, resume link and kanji are phone-only (max-width: 768px); here the links sit in the bar as before. */
 .nav-toggle, .nav-resume, .nav-menu [lang] { display: none; }
 .nav-menu { display: contents; }
+/* Out of the way while reading down (nav.js); keyboard focus brings it back. */
+.nav-toggle, .nav-menu a { transition: translate .35s cubic-bezier(.4,0,.2,1), color .2s; }
+.is-away:not(.is-open, :focus-within) :is(.nav-toggle, .nav-menu a) { translate: 0 -5rem; }
 
-/* hero */
-#hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+/* One fixed 3D world behind the whole page; only its camera moves. */
+/* lvh, the screen height with the phone's address bar away: anything that fills the screen keeps one
+   size while the bar slides, so nothing stops short of the bottom and the WebGL buffer never resizes. */
+#backdrop { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; background: #d9b88c center / cover no-repeat; }
+/* Until the scene has loaded: a picture of it, 40 pixels wide, that the browser blurs up. */
+@media (orientation: landscape) { #backdrop { background-image: url("data:image/webp;base64,UklGRmABAABXRUJQVlA4IFQBAABwBwCdASooABYAPt1epU4opSMiKqwBEBuJbACdMw43oO5InJ6dvPHm6z3CaqrdX5gkB8rqHYkVmqcadHFMKetZjM1DYADieEZo7tVapRNf4XwN0BOm5C/EbP4ne4k8XQJkVXeIkFrQT69KxcSLSnTtxxH36VJefvkchR9yw/OK1aDvTy4r/XYOh0HGhWWzGmo8TvPHz7XU5zCTggpyuQ0bBd/L4AVe+NF2sgFc2xNf3hqq1W00LXWqB2Y5seuJgm7aU+q17nHQm6gOXnvEHMJyv5GJsoMfmjj+tDB7LXGkO8SGVXDpn855iJ+4jDGcAjWRNYL51p2rF9r/WMELsn4Ckr4lpFz6cjZGEJ7O+LGXcyGQXx41jc5GIHnbtRppR/vbe5L7EzgdAVj5R4Z6iH0rDAkj/xJVVQ9r4dT85ur2rPaRyMEaHH+pKmU1c2mSU8fYOAAA"); } }
+@media (orientation: portrait) { #backdrop { background-image: url("data:image/webp;base64,UklGRk4BAABXRUJQVlA4IEIBAAAwBwCdASoWAC0APt1grFEopKQiqrgIARAbiWoAnS+2hPxTiWvEwtsB/UzPJsqyzXe9QftTuBBszcqBC7VHkyszGQAA/vcQQVe1fV1iZEb58srAPSweJ7YAo/X2geVSD7o2mtrIfSebyfT+HlYa5xy5V9iM0yCKlN8VJPNJ9Qr43BzKx9sGZa27WDZP2l6v9F44bMP/QjlHEbEVepSfJMDZyap0WYlgkSZsTMKlbPk/Gchaz5Jq+YCNbqEu7jSNW//JkZdCY/Uwtxq1CcjKsi6ROPWqBaoL7ahAMBR5PIAJfDFGie0yl11V0+EdBmJvTGxtwc7kEnGO1eyknSPtGr4T+yUqO6U7wxlR3MkXj7qVZmB8OwWfRdY/OGptrXLSDp34nvbvCBsNGT68b06iEjXXD/ZT9u3BD1Z9nKnMpmaQGoAA"); } }
+#hero-canvas { display: block; width: 100%; height: 100%; opacity: 0; transition: opacity .7s; }
+#hero-canvas.is-live { opacity: 1; } /* start.js, once the art is in */
+#scrim { position: absolute; inset: 0; opacity: 0; background: linear-gradient(90deg, rgba(11,11,11,.82), rgba(11,11,11,.45) 50%, rgba(11,11,11,.1)); } /* start.js fades it in behind the sections */
+
+/* hero: its stage stays on screen while the page scrolls through the section, which drives the scene */
 main { position: relative; z-index: 1; }
-/* Darkens the 3D set behind the sections; main.js fades it in (--scrim) once the hero is done. */
-main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: var(--scrim, 0); background: linear-gradient(90deg, rgba(11,11,11,.82), rgba(11,11,11,.45) 50%, rgba(11,11,11,.1)); }
-#hero.hero--static { background: url('/art/fallback.webp') center / cover no-repeat, linear-gradient(180deg, #e6cfa8, #d9b88c 60%, #8a5a3a); }
+#hero { height: 250vh; height: 250lvh; }
+.hero-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
+#hero.hero--static { height: 100vh; height: 100lvh; }
+/* The scene as a still (env.js). Both pictures were rendered by the scene itself, without the name. */
+.hero--static .hero-stage { background: #d9b88c url('/art/fallback.webp') center / cover no-repeat; }
+@media (orientation: portrait) { .hero--static .hero-stage { background-image: url('/art/fallback-tall.webp'); } }
+.hero--static ~ #contact { background: url('/art/portrait-contact.webp') right bottom / auto min(80%, 32rem) no-repeat; }
 .static-title { position: absolute; top: 18vh; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(1.6rem, 4.5vw, 4.5rem); letter-spacing: .2em; padding: 0 1rem 0 calc(1rem + .25em); color: #fff; }
-/* One fixed 3D world behind the whole page; only the camera moves. */
-/* lvh: the canvas keeps one size while the phone's address bar slides away, so scrolling never resizes (and blanks) the WebGL buffer. */
-#hero-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; display: block; background: #d9b88c; }
 .hero-overlay {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem;
   padding: 0 clamp(1.25rem, 3vw, 2.5rem) clamp(1.25rem, 3vh, 2rem);
-  background: linear-gradient(90deg, rgba(11,11,11,.45), rgba(11,11,11,0) 45%);
+  padding-bottom: calc(100lvh - 100svh + clamp(1.25rem, 3vh, 2rem)); /* clear of the address bar while it shows */
 }
-.tagline { margin: 0 0 auto; padding-top: 50vh; display: flex; flex-direction: column; line-height: 1; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.hero-overlay::before { /* shade for the text, kept below the name so that stays white */
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(11,11,11,.55), rgba(11,11,11,.5) 20%, rgba(11,11,11,0) 48%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 43%, #000 53%);
+  mask-image: linear-gradient(180deg, transparent 43%, #000 53%);
+}
+.tagline { margin: 0 0 auto; padding-top: 50vh; display: flex; flex-direction: column; line-height: 1; color: #fff; text-shadow: 0 1px 3px rgba(40,20,8,.5), 0 2px 14px rgba(40,20,8,.5); }
 .tagline-top { font-family: var(--wide); font-weight: 800; text-transform: uppercase; font-size: clamp(1.1rem, 1.8vw, 1.6rem); }
 .tagline-bottom { font-family: var(--hand); font-weight: 400; text-transform: uppercase; font-size: clamp(1.8rem, 3vw, 2.7rem); letter-spacing: .02em; }
-.tagline-bottom em { font-style: normal; color: #e0140f; }
+.tagline-bottom em { font-style: normal; color: #ff5a45; }
 .hero-intro { max-width: 18.5rem; }
 .hero-intro h2 { margin: 0 0 .4rem; font-family: var(--heading); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; font-size: 1.25rem; color: #fff; }
 .hero-intro p { margin: 0; font-size: 1.05rem; font-weight: 700; letter-spacing: .1em; line-height: 1.45; color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.5); }
@@ -69,8 +97,10 @@ main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 
 /* sections */
 .section { min-height: 100vh; padding: clamp(4rem, 10vh, 7rem) clamp(1.25rem, 6vw, 6rem); max-width: 80rem; margin: 0 auto; }
-.section-title { text-shadow: 0 2px 14px rgba(0,0,0,.6); font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(2.5rem, 7vw, 5rem); letter-spacing: .08em; margin: 0 0 2.5rem; }
-.section-title span { color: var(--maple); font-family: var(--jp); font-size: .45em; vertical-align: middle; margin-right: .5em; letter-spacing: .1em; }
+.section-title { display: flex; align-items: center; gap: .3em; text-shadow: 0 2px 14px rgba(0,0,0,.6); font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(2.5rem, 7vw, 5rem); letter-spacing: .08em; margin: 0 0 2.5rem; }
+.section-title span { /* a red seal, like the ones on the project cards: readable on any part of the scene */
+  font-family: var(--jp); font-size: .36em; line-height: 1; padding: .42em .38em .42em .5em; letter-spacing: .12em; text-shadow: none; background: #b3201a; color: #f3e6cf;
+}
 .work-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); gap: 2rem; }
 /* Project cards as torn washi paper pinned with a red clip. */
 @property --ink-spread { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
@@ -135,21 +165,20 @@ main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
   transform: translateY(-8px) rotate(0deg); --curl: 2.6rem;
   filter: drop-shadow(0 18px 18px rgba(0,0,0,.5));
 }
-.project-card:hover .washi-art::after, .project-card:focus-within .washi-art::after { --ink-spread: 140%; }
+.project-card:hover .washi-art::after, .project-card:focus-within .washi-art::after, .project-card.in-view .washi-art::after { --ink-spread: 140%; } /* .in-view: touch screens, work.js */
 .project-tags, .skills, .socials { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .5rem; }
 .project-tags li, .skills li { border: 1px solid var(--rust); color: var(--rust); padding: .15rem .6rem; font-size: .95rem; }
 .project-links { display: flex; gap: 1.25rem; margin-top: 1rem; }
 .project-links a, .socials a { font-family: var(--display); text-transform: uppercase; text-decoration: none; border-bottom: 2px solid var(--maple); }
 .work-empty { font-size: 1.3rem; }
 .about-body { /* solid ink panel so text reads over the busy 3D scene behind it */
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); column-gap: 3rem;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2.5rem 3rem;
   padding: clamp(1.5rem, 4vw, 2.75rem);
   background: rgba(16, 11, 9, .88); border: 1px solid rgba(201, 80, 42, .35); border-radius: 4px;
   box-shadow: 0 20px 50px rgba(0,0,0,.45);
 }
-.about-body > p { grid-column: 1 / -1; } /* intro spans both columns */
 .about-col > :first-child { margin-top: 0; }
-.about-heading { font-family: var(--heading); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; font-size: 2rem; color: var(--maple); margin: 2.5rem 0 1rem; }
+.about-heading { font-family: var(--heading); font-weight: 400; text-transform: uppercase; letter-spacing: .08em; font-size: 2rem; color: var(--maple-text); margin: 2.5rem 0 1rem; }
 .about-body h4 { font-family: var(--display); font-weight: 400; font-size: 1.4rem; margin: 0 0 .2rem; }
 .about-body .edu-meta { font-size: 1rem; opacity: .8; margin: 0 0 .25rem; line-height: 1.4; }
 .edu { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1.25rem; }
@@ -160,30 +189,43 @@ main::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-even
 .about-body .timeline p:not(.edu-meta) { font-size: 1.1rem; margin: .3rem 0 0; }
 .certs { margin: 0; padding-left: 1.2rem; font-size: 1.1rem; line-height: 1.6; }
 .about-body p, .contact-lead { font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.5; margin: 0 0 2rem; }
-.rates { list-style: none; margin: 0; padding: 0; font-size: 1.15rem; }
-.rates li { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-bottom: 1px dashed rgba(201, 80, 42, .35); }
-.rates strong { font-family: var(--display); font-weight: 400; font-size: 1.4rem; color: var(--maple); white-space: nowrap; }
+.about-body > p { grid-column: 1 / -1; margin: 0; } /* the intro spans both columns */
+.rates { list-style: none; margin: 0; padding: 0; font-size: 1.1rem; }
+.rates li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .1rem 1rem; padding: .6rem 0; border-bottom: 1px dashed rgba(201, 80, 42, .35); }
+.rates strong { font-family: var(--display); font-weight: 400; font-size: 1.4rem; color: var(--maple-text); white-space: nowrap; margin-left: auto; } /* drops to its own line where both don't fit */
 .contact-email { display: inline-block; font-family: var(--display); font-size: clamp(1.8rem, 5vw, 3.5rem); text-decoration: none; color: var(--cream); border-bottom: 4px solid var(--maple); margin-bottom: 2rem; }
-.contact-email:hover, .contact-email:focus-visible { color: var(--maple); }
+.contact-email:hover, .contact-email:focus-visible { color: var(--maple-text); }
+.contact-email { max-width: 100%; overflow-wrap: anywhere; }
+.socials { gap: .25rem 1.5rem; }
+.socials a { display: inline-block; padding: .6rem 0 .1rem; font-size: 1.25rem; } /* thumb-sized */
 #contact { min-height: 70vh; }
 
-a:focus-visible { outline: 2px solid var(--maple); outline-offset: 3px; }
+/* Pieces of a section wait like this until they are scrolled to (reveal.js). */
+.pre-reveal { opacity: 0; }
+@media print { .pre-reveal { opacity: 1; } }
+
+a:focus-visible { outline: 2px solid var(--maple-text); outline-offset: 3px; }
+
+@media (max-width: 768px), (orientation: portrait) {
+  .tagline { padding-top: 24vh; } /* on tall screens the name sits high (scene.js): stay right under it, off the red sun */
+  .tagline-bottom em { color: #b8120d; text-shadow: 0 0 6px rgba(255,236,205,.55); } /* a deeper red: the sky behind it is pale up here */
+  .hero-overlay::before { background: linear-gradient(0deg, rgba(11,11,11,.75), rgba(11,11,11,0) 60%); -webkit-mask-image: none; mask-image: none; }
+}
 
 @media (max-width: 768px) {
   .side-tab { display: none; }
-  .tagline { padding-top: 24vh; }
-  #contact { padding-bottom: 42vh; } /* the portrait burns in here (main.js) */
+  #contact { padding-bottom: 42vh; } /* the portrait burns in here (start.js) */
+  .hero--static ~ #contact { background-position: bottom; background-size: auto 40vh; }
   .tagline-top { font-size: .95rem; }
   .tagline-bottom { font-size: 1.5rem; }
   .hero-intro p { font-size: 1rem; }
-  .hero-overlay { background: linear-gradient(0deg, rgba(11,11,11,.7), rgba(11,11,11,0) 60%); }
-  main::before { background: rgba(11,11,11,.6); }
+  #scrim { background: rgba(11,11,11,.6); }
   .hero-actions { display: none; } /* the resume link lives in the burger menu */
-  .hero-overlay { padding-bottom: 1rem; }
+  .hero-overlay { padding-bottom: 1rem; padding-bottom: calc(100lvh - 100svh + 1rem); }
 
   /* Burger: a small red sun, top right. Its bars fold into an X when open. */
   .nav { left: 0; justify-content: flex-end; padding: .9rem 1rem; pointer-events: none; }
-  .nav-toggle { pointer-events: auto; position: relative; z-index: 2; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: var(--maple); color: var(--cream); cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,.4); transition: background-color .3s; }
+  .nav-toggle { pointer-events: auto; position: relative; z-index: 2; display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: var(--maple); color: var(--cream); cursor: pointer; box-shadow: 0 2px 12px rgba(0,0,0,.4); }
   .nav-toggle:focus-visible { outline: 2px solid var(--cream); outline-offset: 3px; }
   .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { display: block; width: 1.3rem; height: 2px; background: currentColor; transition: transform .35s cubic-bezier(.7,0,.2,1), background-color .2s; }
   .nav-toggle span { position: relative; }
@@ -205,14 +247,30 @@ a:focus-visible { outline: 2px solid var(--maple); outline-offset: 3px; }
   .is-open .nav-menu { clip-path: circle(150% at calc(100% - 2.5rem) 2.4rem); visibility: visible; transition: clip-path .6s cubic-bezier(.7,0,.2,1); }
   .nav-menu a { display: flex; flex-direction: column; align-items: center; font-family: var(--title); font-size: 2.4rem; letter-spacing: .12em; padding: .2rem 1rem; opacity: 0; transform: translateY(1.25rem); transition: opacity .2s, transform .2s, color .2s; }
   .is-open .nav-menu a { opacity: 1; transform: none; transition: opacity .45s calc(.25s + var(--i) * .07s), transform .45s cubic-bezier(.2,.8,.2,1) calc(.25s + var(--i) * .07s), color .2s; }
-  .nav-menu [lang] { display: block; font-family: var(--jp); font-size: .9rem; letter-spacing: .3em; color: var(--maple); text-shadow: none; }
+  .nav-menu [lang] { display: block; font-family: var(--jp); font-size: .9rem; letter-spacing: .3em; color: var(--maple-text); text-shadow: none; }
   .nav-menu .nav-resume { margin-top: 1rem; font-family: var(--display); font-size: 1.2rem; letter-spacing: .08em; padding: .7rem 1.6rem; background: var(--rust); color: var(--ink); text-shadow: none; }
   .nav-menu .nav-resume:hover, .nav-menu .nav-resume:focus-visible { background: var(--cream); color: var(--ink); }
-  .menu-open, .menu-open body { overflow: hidden; } /* nav.js: no page scroll under the open menu */
+  .menu-open { overflow: hidden; } /* nav.js: no page scroll under the open menu (on html only: on body too it would break the sticky hero) */
+}
+
+/* A phone on its side is too low to stack the text: it stands either side of the portrait instead. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .side-tab { display: none; }
+  .hero-overlay { display: grid; grid-template: auto auto / 1fr minmax(0, 36%); align-content: end; align-items: end; gap: .6rem 2rem; }
+  .hero-overlay::before { background: linear-gradient(0deg, rgba(11,11,11,.8), rgba(11,11,11,0) 65%); -webkit-mask-image: none; mask-image: none; }
+  .tagline { margin: 0; padding: 0; }
+  .tagline-top { font-size: 2vw; }
+  .tagline-bottom { font-size: 3.1vw; } /* ends short of the sun */
+  .tagline-bottom em { color: #ff5a45; text-shadow: inherit; } /* over the dark shade again */
+  .hero-actions { justify-self: start; }
+  .hero-intro { grid-area: 1 / 2 / span 2; max-width: none; }
+  .hero-intro h2 { font-size: 1.1rem; }
+  .hero-intro p { font-size: .85rem; letter-spacing: .06em; line-height: 1.4; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
+  #hero { height: 100vh; height: 100lvh; } /* a still picture: nothing to scroll through */
   .project-card, .washi-art::after { transition: none !important; }
   .nav-menu, .nav-menu a, .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { transition: none !important; }
 }

@@ -20,3 +20,15 @@ export function initMenu(header, main = document.querySelector('main')) {
     btn.focus();
   });
 }
+
+// The bar steps aside while the page is read downwards and returns on the way up, so it is always
+// within reach but never sits on the text (styles.css, .is-away).
+export function hideWhileReading(header) {
+  let from = 0;
+  addEventListener('scroll', () => {
+    const y = scrollY, step = y - from;
+    if (Math.abs(step) < 8) return; // a shaky thumb; steps in one direction still add up
+    from = y;
+    header.classList.toggle('is-away', step > 0 && y > innerHeight && !header.classList.contains('is-open'));
+  }, { passive: true });
+}

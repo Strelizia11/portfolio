@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MAPLE, rng, leafSprite } from './paint.js';
 import { inkIn } from './burn.js';
+import { smooth } from './motion.js';
 
 // The shrine valley under the painted sky, drawn in the painting's own language: charcoal
 // boulders, black-branched maples in red leaf clusters, a pale river winding out of the
@@ -417,19 +418,22 @@ function yukimi() {
   };
 }
 
-export function createWorld(scene, { isMobile = false } = {}) {
+// Building it takes a noticeable while on a phone, so `pause` is awaited between parts: the page
+// gets to respond (and draw the hero) in the gaps.
+export async function createWorld(scene, { isMobile = false, pause = () => {} } = {}) {
   const R = rng(7);
   const root = new THREE.Group();
   root.position.y = GROUND;
   root.visible = false;
-  scene.add(root);
 
   // reveal: 0 → 1.1 ink spreads the set in; mist: low cream haze (both driven in update).
   const U = { reveal: { value: 0 }, mist: { value: 0 }, ground: GROUND };
   const lambert = (color, o = {}) => inkIn(new THREE.MeshLambertMaterial({ color, ...o }), U);
   const leafTex = (() => { const c = leafSprite('#ffffff', 48, 'rgba(0,0,0,.25)'); return c && new THREE.CanvasTexture(c); })();
   if (leafTex) leafTex.colorSpace = THREE.SRGBColorSpace;
+  await pause();
   const soil = soilTexture(R, isMobile ? 512 : 1024);
+  await pause();
   if (soil) { soil.wrapS = soil.wrapT = THREE.RepeatWrapping; soil.repeat.set(15, 6); } // one tile ≈ 6 units
   const bark = barkTexture(R);
   if (bark) { bark.wrapS = bark.wrapT = THREE.RepeatWrapping; bark.repeat.set(1, 2); }
@@ -462,6 +466,8 @@ export function createWorld(scene, { isMobile = false } = {}) {
     pool: new THREE.MeshBasicMaterial({ map: halo, color: '#6a4a26', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
     ripple: new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }),
   };
+
+  await pause();
 
   const add = (geo, mat, x = 0, y = 0, z = 0, ry = 0) => {
     const m = new THREE.Mesh(geo, mat);
@@ -526,6 +532,7 @@ export function createWorld(scene, { isMobile = false } = {}) {
     groundGeo.computeVertexNormals();
   }
   add(groundGeo, M.ground);
+  await pause();
 
   // Stepping-stone path: irregular flat stones, two or three abreast.
   const stoneGeo = lumpy(2, 0.12, 9), pathTints = ['#b9ab95', '#a99c88', '#c4b8a3', '#9d9180', '#b0a48e'], stones = [], stoneTints = [];
@@ -539,6 +546,7 @@ export function createWorld(scene, { isMobile = false } = {}) {
     }
   }
   instanced(stoneGeo, M.path, stones, stoneTints);
+  await pause();
 
   // Torii tunnel over the first part of the path; the first gate carries the sacred rope.
   const T = torii(), gateTs = [0.2, 0.26, 0.32, 0.38];
@@ -548,6 +556,8 @@ export function createWorld(scene, { isMobile = false } = {}) {
   const S = shimenawa(), g0 = gates[0];
   add(S.rope, M.rope, g0[0], 0, g0[2], PATH_YAW);
   add(S.shide, M.paper, g0[0], 0, g0[2], PATH_YAW);
+
+  await pause();
 
   // Lantern pairs either side of the path.
   const L = lantern(), lamps = [];
@@ -562,11 +572,16 @@ export function createWorld(scene, { isMobile = false } = {}) {
   const pools = instanced(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).translate(0, 0.03, 0), M.pool, lamps, white); // warm light on the ground
   halos.renderOrder = 50; pools.renderOrder = 49;
 
+  await pause();
+
   // Temple on its platform; a pagoda off to the right against the far trees.
   const TP = temple();
   for (const k of ['stone', 'red', 'wall', 'roof', 'darkWood', 'gold', 'rope', 'paper', 'light', 'chochin']) add(TP[k], M[k], tx, 0, tz);
+  await pause();
   const PG = pagoda();
   for (const k of ['stone', 'red', 'roof', 'darkWood', 'gold']) add(PG[k], M[k], 4.4, 0, -21.8, 0.3);
+
+  await pause();
 
   // River: winds out of the painting's valley into the pond, crossed by an arched bridge.
   add(river.geo, M.water);
@@ -627,6 +642,8 @@ export function createWorld(scene, { isMobile = false } = {}) {
   const bp = river.curve.getPoint(0.42), bt = river.curve.getTangent(0.42);
   add(bridge(), M.red, bp.x, 0, bp.z, Math.atan2(bt.x, bt.z));
 
+  await pause();
+
   // Charcoal boulders: ringing the pond, lining the river, and banked at the sides like the painting's foreground.
   const rockSpots = [];
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2 + R() * 0.3; rockSpots.push([3.0 + Math.cos(a) * 2.35, -15 + Math.sin(a) * 1.45, 0.12 + R() * 0.14]); }
@@ -644,7 +661,9 @@ export function createWorld(scene, { isMobile = false } = {}) {
     [3.8, -6.8, 1.05], [6.2, -9.8, 1.4], [6.6, -16.5, 1.2], [0.9, -18, 0.8],
     [-12, -23.5, 1.9], [-8.5, -24.5, 1.6], [-6.4, -22.6, 1.3], [0.9, -23.8, 1.4], [8.5, -24.8, 1.7], [11.5, -23, 1.9], [14.5, -24.6, 2],
   ];
-  const variants = [mapleTree(R), mapleTree(R), mapleTree(R), mapleTree(R)];
+  const variants = [];
+  for (let i = 0; i < 4; i++) { await pause(); variants.push(mapleTree(R)); }
+  await pause();
   const perVariant = variants.map(() => []), cards = [], cardTints = [];
   const cardsPerTip = isMobile ? 10 : 22, cardsPerCore = isMobile ? 8 : 16, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), w = V();
   const GOLD = ['#e0a040', '#d98b3a', '#c9762e'];
@@ -671,9 +690,11 @@ export function createWorld(scene, { isMobile = false } = {}) {
       }
     }
   });
+  await pause();
   variants.forEach((v, i) => instanced(v.geo, M.wood, perVariant[i]));
   const cardGeo = new THREE.PlaneGeometry(1, 1);
   instanced(cardGeo, M.leaf, cards, cardTints);
+  await pause();
 
   // Fallen leaves on the ground, thickest under the trees.
   const fallen = [], fallenTints = [];
@@ -695,6 +716,7 @@ export function createWorld(scene, { isMobile = false } = {}) {
     tufts.push(o => { o.position.set(x, y - 0.02, z); o.rotation.y = R() * 3; o.scale.set(sw, sh, sw); });
     tuftTints.push(pick(GRASS));
   }
+  await pause();
   instanced(tuftGeo, M.grass, tufts, tuftTints);
   const pebbles = [];
   for (let i = 0; i < 240; i++) {
@@ -712,15 +734,17 @@ export function createWorld(scene, { isMobile = false } = {}) {
   const rim = new THREE.DirectionalLight('#ff5a2e', 1.4);
   rim.position.set(-3, 2, -30);
   const fill = new THREE.HemisphereLight('#fff1d6', '#5a3a2a', 1.3);
-  scene.add(key, rim, fill);
+  scene.add(root, key, rim, fill);
 
-  let shown = -1, time = 0;
+  let shown = -1, time = 0, grown = 0;
   const glow = new THREE.Color();
   return {
     root,
     update(dt, state) {
-      // Ink spreads in while the portrait burns away; stays once the tour starts.
-      const f = smooth(0.3, 0.9, state.progress);
+      // Ink spreads in while the portrait burns away; stays once the tour starts. A set that is only
+      // ready after the visitor has scrolled on still spreads in, over about a second.
+      grown = Math.min(1, grown + dt / 0.9);
+      const f = smooth(0.3, 0.9, state.progress) * smooth(0, 1, grown);
       if (f !== shown) {
         shown = f;
         root.visible = f > 0;
@@ -742,5 +766,3 @@ export function createWorld(scene, { isMobile = false } = {}) {
     },
   };
 }
-
-export const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };

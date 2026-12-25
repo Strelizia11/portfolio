@@ -5,14 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jhomar Salazar — Full Stack Developer</title>
   <meta name="description" content="Jhomar Salazar, full stack developer. From imagination into reality." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <!-- Canva fonts → web: Bebas Neue exact; Copperplate Gothic used from the visitor's system (Windows/Office, macOS);
-       Posey, Bearhug, Nagayama Kai self-hosted (public/fonts); free stand-in for GN-Koharuiro Sunray (Montserrat). -->
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@800&family=Vollkorn+SC:wght@700&family=Shippori+Mincho:wght@600&display=swap" rel="stylesheet" />
+  <meta name="theme-color" content="#0b0b0b" />
+  <link rel="canonical" href="https://jhomarsalazar.dev/" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <!-- How the link looks when shared in chats and on social sites. -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://jhomarsalazar.dev/" />
+  <meta property="og:title" content="Jhomar Salazar — Full Stack Developer" />
+  <meta property="og:description" content="Full stack developer. From imagination into reality." />
+  <meta property="og:image" content="https://jhomarsalazar.dev/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <!-- Needed at once but only mentioned deep in the CSS and the 3D code, so ask for them here. -->
+  <link rel="preload" href="/fonts/vollkorn-sc-700.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/fonts/posey.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="/art/portrait.avif" as="fetch" crossorigin fetchpriority="low" media="(prefers-reduced-motion: no-preference)" />
+  <link rel="preload" href="/art/bg-far.avif" as="fetch" crossorigin fetchpriority="low" media="(prefers-reduced-motion: no-preference)" />
+  <link rel="preload" href="/art/bg-near.avif" as="fetch" crossorigin fetchpriority="low" media="(prefers-reduced-motion: no-preference)" />
+  <link rel="preload" href="/art/sun.avif" as="fetch" crossorigin fetchpriority="low" media="(prefers-reduced-motion: no-preference)" />
+  <link rel="preload" href="/art/branch-front.avif" as="fetch" crossorigin fetchpriority="low" media="(prefers-reduced-motion: no-preference)" />
 </head>
 <body>
-  <canvas id="hero-canvas" aria-hidden="true"></canvas>
+  <!-- One fixed 3D scene behind the whole page; the scrim darkens it behind the sections. -->
+  <div id="backdrop" aria-hidden="true"><canvas id="hero-canvas"></canvas><div id="scrim"></div></div>
   <header class="nav">
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu"><span></span></button>
     <nav id="nav-menu" class="nav-menu" aria-label="Sections">
@@ -26,33 +40,35 @@
 
   <main>
     <section id="hero" aria-label="Introduction">
-      <div class="hero-overlay">
-        <h1 class="sr-only">Jhomar Salazar</h1>
-        <p class="tagline">
-          <span class="tagline-top">From imagination</span>
-          <span class="tagline-bottom">Into <em>reality</em></span>
-        </p>
-        <div class="hero-intro">
-          <h2>Full stack developer</h2>
-          <p>I'm Jhomar Salazar. A creative eye, a full stack mindset, and a drive to build thoughtful digital experiences.</p>
-        </div>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="/salazar_jhomar_resume.pdf" download>Download resume</a>
-        </div>
-        <aside class="side-tab" aria-label="A world of creation">
-          <span lang="ja">創造の世界</span>
-          <small>A world of creation</small>
+      <div class="hero-stage">
+        <div class="hero-overlay">
+          <h1 class="sr-only">Jhomar Salazar</h1>
+          <p class="tagline">
+            <span class="tagline-top">From imagination</span>
+            <span class="tagline-bottom">Into <em>reality</em></span>
+          </p>
+          <div class="hero-intro">
+            <h2>Full stack developer</h2>
+            <p>I'm Jhomar Salazar. A creative eye, a full stack mindset, and a drive to build thoughtful digital experiences.</p>
+          </div>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="/salazar_jhomar_resume.pdf" download>Download resume</a>
+          </div>
+          <aside class="side-tab" aria-label="A world of creation">
+            <span lang="ja">創造の世界</span>
+            <small>A world of creation</small>
           </aside>
+        </div>
       </div>
     </section>
 
     <section id="work" class="section">
-      <h2 class="section-title"><span lang="ja">作品</span> Work</h2>
+      <h2 class="section-title"><span lang="ja" aria-hidden="true">作品</span> Work</h2>
       <div class="work-grid"></div>
     </section>
 
     <section id="about" class="section">
-      <h2 class="section-title"><span lang="ja">自己紹介</span> About</h2>
+      <h2 class="section-title"><span lang="ja" aria-hidden="true">自己紹介</span> About</h2>
       <div class="about-body">
         <p>I'm Jhomar Salazar, an IT student and full stack developer from Pangasinan. I build responsive web interfaces, business systems and Android apps, from the database and API to authentication, email automation and deployment.</p>
 
@@ -126,7 +142,7 @@
     </section>
 
     <section id="rates" class="section">
-      <h2 class="section-title"><span lang="ja">料金</span> Rates</h2>
+      <h2 class="section-title"><span lang="ja" aria-hidden="true">料金</span> Rates</h2>
       <div class="about-body">
         <p>Freelance starting prices in Philippine pesos. Final quotes depend on scope; message me with what you need.</p>
         <div class="about-col">
@@ -150,7 +166,7 @@
     </section>
 
     <section id="contact" class="section">
-      <h2 class="section-title"><span lang="ja">連絡</span> Contact</h2>
+      <h2 class="section-title"><span lang="ja" aria-hidden="true">連絡</span> Contact</h2>
       <p class="contact-lead">Have a project or a role in mind? Let's talk.</p>
       <a class="contact-email" href="mailto:salazarjhomar28@gmail.com">salazarjhomar28@gmail.com</a>
       <ul class="socials">
@@ -159,7 +175,6 @@
       </ul>
     </section>
   </main>
-
 
   <script type="module" src="/src/main.js"></script>
 </body>

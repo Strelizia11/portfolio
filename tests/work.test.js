@@ -1,8 +1,9 @@
-import { test, expect, beforeEach } from 'vitest';
-import { renderProjects, setResumeLink, tornEdge } from '../src/sections/work.js';
+import { test, expect, beforeEach, afterEach, vi } from 'vitest';
+import { colourInView, renderProjects, setResumeLink, tornEdge } from '../src/sections/work.js';
 
 let el;
 beforeEach(() => { el = document.createElement('div'); });
+afterEach(() => vi.unstubAllGlobals());
 
 test('renders a card per project with links', () => {
   renderProjects([{ title: 'A', blurb: 'b', image: 'x.webp', tags: ['js'], live: 'https://a', code: 'https://c' }], el);
@@ -51,4 +52,23 @@ test('torn edge is a closed polygon inside the sheet', () => {
   const pts = tornEdge(() => 0.5).slice(8, -1).split(', ').map(p => p.split(' ').map(parseFloat));
   expect(pts.length).toBeGreaterThan(40);
   expect(pts.every(([x, y]) => x >= 0 && x <= 100 && y >= 0 && y <= 100)).toBe(true);
+});
+
+test('on touch screens, where nothing hovers, a card takes on colour as it is looked at', () => {
+  let report;
+  vi.stubGlobal('IntersectionObserver', class { constructor(cb) { report = cb; } observe() {} });
+  const cards = hover => {
+    vi.stubGlobal('matchMedia', q => ({ matches: q === '(hover: none)' ? !hover : false }));
+    report = null;
+    renderProjects([{ title: 'A', blurb: 'b', image: 'a.webp', tags: [] }], el);
+    colourInView(el);
+    return el.querySelector('.project-card');
+  };
+  const card = cards(false);
+  report([{ target: card, isIntersecting: true }]);
+  expect(card.classList.contains('in-view')).toBe(true);
+  report([{ target: card, isIntersecting: false }]);
+  expect(card.classList.contains('in-view')).toBe(false);
+  cards(true); // with a mouse the hover effect does this
+  expect(report).toBeNull();
 });
