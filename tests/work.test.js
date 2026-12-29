@@ -1,5 +1,6 @@
 import { test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { colourInView, renderProjects, setResumeLink, tornEdge } from '../src/sections/work.js';
+import { PROJECTS } from '../src/content.js';
 
 let el;
 beforeEach(() => { el = document.createElement('div'); });
@@ -28,6 +29,11 @@ test('project text is not parsed as HTML', () => {
 test('missing links are omitted', () => {
   renderProjects([{ title: 'A', blurb: 'b', image: 'x.webp', tags: [] }], el);
   expect(el.querySelectorAll('.project-card a').length).toBe(0);
+});
+
+test('every project link is a complete address: without https:// it would lead back into this site', () => {
+  const links = PROJECTS.flatMap(p => [p.live, p.code]).filter(Boolean);
+  expect(links.filter(url => !/^https:\/\/[^/]+\.[^/]+/.test(url))).toEqual([]);
 });
 
 test('resume button is removed until a resume exists', () => {

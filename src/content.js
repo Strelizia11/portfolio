@@ -9,7 +9,7 @@ export const PROJECTS = [
     blurb: 'Website and admin panel for a solar and CCTV installer: live price estimators, a quotation editor with PDF export, inquiry tracking, and project galleries with photo uploads.',
     image: '/projects/lansolar.webp',
     tags: ['Next.js', 'TypeScript', 'Tailwind CSS', 'Drizzle', 'Neon Postgres'],
-    live: '',
+    live: 'https://lan-solar.com',
     code: GH + 'lan-solar',
   },
   {
@@ -25,7 +25,7 @@ export const PROJECTS = [
     blurb: 'Event, reservation and attendance platform. I led it and wrote about 75% of the API, offline QR check-in with sync, 6 security controls, and scheduled email through Brevo and cron.',
     image: '/projects/orcha.webp',
     tags: ['PHP', 'MySQL', 'Tailwind CSS', 'Google OAuth', 'REST API'],
-    live: '',
+    live: 'https://orcha.infinityfree.io/login',
     code: GH + 'Orcha',
   },
   {
