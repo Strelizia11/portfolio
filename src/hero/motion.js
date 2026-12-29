@@ -38,6 +38,13 @@ export function tourKeys({ heroEnd, view, max, work, about }) {
   ];
 }
 
+// For visitors who asked for less motion the camera does not travel: there is one still view of the
+// hero (0) and one for each stop in tourKeys (1 and up). Gives the number of the one to show.
+export function viewAt(y, { heroEnd, view, max, work, about, contact }) {
+  const comesUp = top => Math.min(max, top - view * 0.7);
+  return [heroEnd / 3, comesUp(work), comesUp(about), comesUp(contact)].filter(from => y >= from).length;
+}
+
 // Camera pose along the page: `keys` are { at: scrollY, pos: [x,y,z], look: [x,y,z] }, in scroll
 // order. The camera eases out of one key and settles into the next.
 export function poseAt(y, keys) {
@@ -65,8 +72,8 @@ function lookThrough(camera, ex, ey) {
 }
 
 // Scene hook: eases the camera toward the scroll position and the viewer. Inside the hero it
-// dollies straight in; past it (state.keys, state.scrollY) it walks the 3D set.
-export function cameraRig() {
+// dollies straight in; past it (state.keys, state.scrollY) it walks the 3D set. `still`: no easing.
+export function cameraRig({ still = false } = {}) {
   let snap = true, ex = 0, ey = 0;
   const pos = new Vector3(), look = new Vector3(), tp = new Vector3(), tl = new Vector3();
   return {
@@ -80,7 +87,7 @@ export function cameraRig() {
         const z = cameraZAt(state.progress, state.restZ + (state.intro ?? 0));
         tp.set(0, 0, z); tl.set(0, 0, END_Z - 17); // same heading as the first tour key
       }
-      const ease = rate => (snap ? 1 : 1 - Math.exp(-dt * rate)); // the same speed at any frame rate
+      const ease = rate => (snap || still ? 1 : 1 - Math.exp(-dt * rate)); // the same speed at any frame rate
       pos.lerp(tp, ease(6)); look.lerp(tl, ease(6));
       ex += (state.eyeX - ex) * ease(8);
       ey += (state.eyeY - ey) * ease(8);

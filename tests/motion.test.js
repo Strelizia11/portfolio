@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { test, expect } from 'vitest';
-import { cameraRig, cameraZAt, overlayAt, poseAt, storyAt, tourKeys } from '../src/hero/motion.js';
+import { cameraRig, cameraZAt, END_Z, overlayAt, poseAt, storyAt, tourKeys, viewAt } from '../src/hero/motion.js';
 
 test('camera z follows progress, clamped', () => {
   expect(cameraZAt(0, 10)).toBe(10);
@@ -124,4 +124,39 @@ test('camera stops are in scroll order and end where the page does, on tall and 
 
 test('the walk starts exactly where the hero leaves the camera', () => {
   expect(tourKeys(PAGE)[0].pos).toEqual([0, 0, cameraZAt(1, 10)]);
+});
+
+// With animations off the hero's stretch is shorter: there is no journey to scroll through.
+const STILL = { heroEnd: 600, view: 800, max: 9200, work: 1400, about: 4400, contact: 8800 };
+const viewsAt = (page, ...ys) => ys.map(y => viewAt(y, page));
+
+test('with animations off a little scrolling is enough to go from the hero to the set', () => {
+  expect(viewsAt(STILL, -50, 0, 100, 200)).toEqual([0, 0, 0, 1]);
+});
+
+test('each section then has one view, from when the section has come up a third of the screen', () => {
+  const risen = 800 * 0.7; // px from the top of the screen
+  expect(viewsAt(STILL, 1400 - risen - 1, 1400 - risen, 4400 - risen - 1, 4400 - risen, 8800 - risen - 1, 8800 - risen, 9200)).toEqual([1, 2, 2, 3, 3, 4, 4]);
+});
+
+test('a last section too short to come up that far still gets its view', () => {
+  expect(viewAt(8100, { ...STILL, max: 8100 })).toBe(4);
+});
+
+test('those views are finished pictures: nothing half burnt, half dark or on the way', () => {
+  const keys = tourKeys(STILL), stories = keys.map(k => storyAt(k.at, STILL));
+  expect(storyAt(0, STILL)).toEqual({ progress: 0, burn: 0, scrim: 0, contact: 1.05 }); // the hero, whole
+  expect(stories.map(s => s.progress)).toEqual([1, 1, 1, 1]);
+  expect(stories.map(s => s.burn)).toEqual([1.05, 1.05, 1.05, 1.05]);
+  expect(stories.map(s => s.scrim)).toEqual([0, 1, 1, 1]); // the first view of the set is undimmed
+  expect(stories.map(s => s.contact)).toEqual([1.05, 1.05, 1.05, 0]); // the portrait only in Contact
+  for (const { at, pos, look } of keys) expect(poseAt(at, keys)).toEqual({ pos, look });
+});
+
+test('with animations off the camera is simply in its place, without travelling there', () => {
+  const camera = new PerspectiveCamera(36, 1, 0.1, 200), rig = cameraRig({ still: true }), at = { restZ: 10, eyeX: 0, eyeY: 0 };
+  rig.update(0.016, { ...at, progress: 0 }, camera);
+  expect(camera.position.z).toBeCloseTo(10);
+  rig.update(0.016, { ...at, progress: 1 }, camera);
+  expect(camera.position.z).toBeCloseTo(END_Z);
 });

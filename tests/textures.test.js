@@ -2,7 +2,7 @@ import { TextureLoader } from 'three';
 import { test, expect, afterEach, vi } from 'vitest';
 import { loadArt } from '../src/hero/textures.js';
 
-afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 const respond = (ok, status = 200) => {
   const get = vi.fn(async () => ({ ok, status, blob: async () => new Blob(['art']) }));
   vi.stubGlobal('fetch', get);
@@ -29,10 +29,32 @@ test('browsers that can take it get the smaller AVIF copy', async () => {
   expect(get).toHaveBeenCalledWith('/art/a.avif'); // the address index.html preloads
 });
 
+test('a picture whose download breaks off is asked for again', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1 }));
+  const get = respond(true);
+  get.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+  vi.spyOn(TextureLoader.prototype, 'loadAsync').mockRejectedValue(new Error('still offline'));
+  const got = loadArt('/art/a.webp');
+  await vi.runAllTimersAsync();
+  expect((await got).image).toEqual({ width: 1, height: 1 });
+});
+
+test('a browser that cannot read the AVIF copy after all gets the ordinary one', async () => {
+  respond(true);
+  vi.stubGlobal('createImageBitmap', async () => { throw new Error('The source image could not be decoded'); });
+  vi.spyOn(TextureLoader.prototype, 'loadAsync').mockImplementation(async src => src);
+  expect(await loadArt('/art/a.webp')).toBe('/art/a.webp');
+});
+
 test('a missing file is a failure, so the scene can draw its stand-in', async () => {
+  vi.useFakeTimers();
   respond(false, 404);
   vi.stubGlobal('createImageBitmap', async () => ({ width: 1, height: 1 }));
-  await expect(loadArt('/art/missing.webp')).rejects.toThrow(/missing.*404/);
+  vi.spyOn(TextureLoader.prototype, 'loadAsync').mockRejectedValue(new Error('missing: 404'));
+  const outcome = expect(loadArt('/art/missing.webp')).rejects.toThrow(/404/);
+  await vi.runAllTimersAsync();
+  await outcome;
 });
 
 test('older browsers, whose decoder ignores those options, load the ordinary way', async () => {

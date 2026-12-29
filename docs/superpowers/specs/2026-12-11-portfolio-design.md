@@ -103,7 +103,9 @@ static `dist/` folder deployable to Vercel/Netlify/GitHub Pages.
   on mobile.
 - If WebGL is unavailable, show the flat Canva hero image with the same DOM
   overlay.
-- `prefers-reduced-motion`: no camera push or leaves; static hero.
+- `prefers-reduced-motion`: the same 3D scene as still views, one per section: no
+  camera travel, tilt or drifting leaves. A button in the hero turns animations on.
+- A download that breaks off is asked for again before falling back to the flat image.
 - Render only while the hero is in view.
 
 ## Source art (updated by Jhomar, 2026-12-11)

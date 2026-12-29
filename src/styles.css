@@ -58,11 +58,18 @@ main { position: relative; z-index: 1; }
 #hero { height: 250vh; height: 250lvh; }
 .hero-stage { position: sticky; top: 0; height: 100vh; height: 100lvh; overflow: hidden; }
 #hero.hero--static { height: 100vh; height: 100lvh; }
-/* The scene as a still (env.js). Both pictures were rendered by the scene itself, without the name. */
+/* The scene as a still (env.js). Both pictures were rendered by the scene itself, without the name:
+   that is written over them with the sizes the scene uses (art.js, scene.js), and the portrait once
+   more over that, where layers.js puts it in the 1920 by 1080 picture. */
 .hero--static .hero-stage { background: #d9b88c url('/art/fallback.webp') center / cover no-repeat; }
 @media (orientation: portrait) { .hero--static .hero-stage { background-image: url('/art/fallback-tall.webp'); } }
 .hero--static ~ #contact { background: url('/art/portrait-contact.webp') right bottom / auto min(80%, 32rem) no-repeat; }
-.static-title { position: absolute; top: 18vh; left: 0; right: 0; margin: 0; text-align: center; font-family: var(--title); font-weight: 400; text-transform: uppercase; font-size: clamp(1.6rem, 4.5vw, 4.5rem); letter-spacing: .2em; padding: 0 1rem 0 calc(1rem + .25em); color: #fff; }
+.still-name { position: absolute; top: 36%; left: 50%; translate: -50% calc(-50% + .016em); display: grid; grid-template-columns: repeat(6, 17.6vw); text-align: center; font: 14.85vw/1 var(--title); color: #fff; }
+.still-portrait { --px: max(100vw / 1920, 100lvh / 1080); position: absolute; top: calc(50% - 162 * var(--px)); left: 50%; translate: -50% 0; height: calc(907 * var(--px)); }
+@media (orientation: portrait) {
+  .still-name { top: 16.5%; grid-template-columns: repeat(6, 17vw); font-size: 14.34vw; }
+  .still-portrait { display: none; } /* the name is well above it */
+}
 .hero-overlay {
   position: absolute; inset: 0; z-index: 2;
   display: flex; flex-direction: column; justify-content: flex-end; gap: 1.5rem;
@@ -89,6 +96,10 @@ main { position: relative; z-index: 1; }
 .btn-primary { background: var(--rust); color: var(--ink); margin: .45rem; padding: .25rem .5rem; align-self: center; }
 .btn:hover, .btn:focus-visible { color: var(--maple); }
 .btn-primary:hover, .btn-primary:focus-visible { background: var(--cream); color: var(--ink); }
+
+/* Only where the device asks for less motion (motion-choice.js). */
+.motion-switch { position: absolute; top: 2.4rem; left: clamp(1.25rem, 3vw, 2.5rem); translate: 0 -50%; padding: .8rem 1rem; border: 0; background: var(--ink); color: #fff; font: 1rem/1 var(--display); letter-spacing: .04em; text-transform: uppercase; cursor: pointer; }
+.motion-switch:hover { color: var(--maple-text); }
 
 /* side tab */
 .side-tab { position: absolute; right: clamp(.75rem, 5vw, 4rem); top: 48%; z-index: 15; display: flex; flex-direction: row; align-items: center; gap: .9rem; padding: .9rem .5rem; background: var(--ink); color: #fff; writing-mode: vertical-rl; } /* in vertical-rl a flex row runs top to bottom */
@@ -204,7 +215,7 @@ main { position: relative; z-index: 1; }
 .pre-reveal { opacity: 0; }
 @media print { .pre-reveal { opacity: 1; } }
 
-a:focus-visible { outline: 2px solid var(--maple-text); outline-offset: 3px; }
+a:focus-visible, .motion-switch:focus-visible { outline: 2px solid var(--maple-text); outline-offset: 3px; }
 
 @media (max-width: 768px), (orientation: portrait) {
   .tagline { padding-top: 24vh; } /* on tall screens the name sits high (scene.js): stay right under it, off the red sun */
@@ -268,9 +279,11 @@ a:focus-visible { outline: 2px solid var(--maple-text); outline-offset: 3px; }
   .hero-intro p { font-size: .85rem; letter-spacing: .06em; line-height: 1.4; }
 }
 
+/* The device asks for less motion, and the visitor has not turned it on here (motion-choice.js). */
 @media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  #hero { height: 100vh; height: 100lvh; } /* a still picture: nothing to scroll through */
-  .project-card, .washi-art::after { transition: none !important; }
-  .nav-menu, .nav-menu a, .nav-toggle span, .nav-toggle span::before, .nav-toggle span::after { transition: none !important; }
+  html:not(.motion-on) { scroll-behavior: auto; }
+  html:not(.motion-on) #hero:not(.hero--static) { height: 175vh; height: 175lvh; } /* no journey, just room to look at the set (start.js) */
+  html:not(.motion-on) :is(#hero-canvas, #scrim, .hero-overlay) { transition: opacity .3s; } /* start.js changes the view in between */
+  html:not(.motion-on) :is(.project-card, .nav-menu, .nav-menu a, .nav-toggle, .nav-toggle span) { transition: none !important; }
+  html:not(.motion-on) :is(.washi-art, .nav-toggle span)::after, html:not(.motion-on) .nav-toggle span::before { transition: none !important; }
 }

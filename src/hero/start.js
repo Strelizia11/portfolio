@@ -1,5 +1,5 @@
 import { createHero, openingGlide } from './scene.js';
-import { cameraRig, overlayAt, storyAt, tourKeys } from './motion.js';
+import { cameraRig, overlayAt, storyAt, tourKeys, viewAt } from './motion.js';
 import { createWorld, GROUND } from './world.js';
 import { createLeaves, createMist, leafCount } from './leaves.js';
 import { createContactPortrait } from './contact-portrait.js';
@@ -21,7 +21,8 @@ const breathe = async () => {
 
 // The 3D scene behind the page: shows the hero once its art is in, ties it to scrolling and to where
 // the viewer looks from, then adds the set for the sections. Rejects where WebGL can't start.
-export async function startHero() {
+// `still` is for visitors who asked for less motion: the same scene as still views, one per section.
+export async function startHero({ still = false } = {}) {
   const canvas = $('hero-canvas'), scrim = $('scrim'), heroEl = $('hero');
   const stage = heroEl.querySelector('.hero-stage'), overlay = heroEl.querySelector('.hero-overlay');
   const words = [...overlay.children].filter(el => !el.matches('.sr-only'));
@@ -31,12 +32,12 @@ export async function startHero() {
   const font = document.fonts.load('100px "Posey"');
   const titleFont = Promise.race([font.then(() => true), sleep(3000)]);
   const hero = createHero(canvas, { titleFont });
-  titleFont.then(inTime => inTime || font.then(hero.refreshTitle)).catch(() => {});
+  titleFont.then(inTime => inTime || font.then(() => { hero.refreshTitle(); if (still) hero.renderOnce(); })).catch(() => {});
   const { renderer, scene, camera } = hero;
   scene.add(camera); // things hung from the camera only show if it is in the scene
 
-  hero.use(openingGlide());
-  hero.use(cameraRig());
+  if (!still) hero.use(openingGlide());
+  hero.use(cameraRig({ still }));
   hero.use(createMist(scene));
   // Every band draws between the title (layer 3) and the portrait (layer 4), so leaves never cross the portrait.
   const n = leafCount(isMobile), renderOrder = 3.5;
@@ -51,9 +52,9 @@ export async function startHero() {
   heroArt.forEach(m => burnAway(m.material, burn));
 
   // Scrolling tells the story: motion.js says what each position means, this applies it.
-  let page;
-  const onScroll = () => {
-    const y = Math.max(0, scrollY), now = storyAt(y, page), text = overlayAt(now.progress);
+  let page, live = false;
+  const show = y => {
+    const now = storyAt(y, page), text = overlayAt(now.progress);
     hero.setScroll(y, now.progress);
     overlay.style.opacity = text.opacity;
     overlay.style.pointerEvents = text.opacity < 0.05 ? 'none' : '';
@@ -63,6 +64,18 @@ export async function startHero() {
     burnIn.value = now.contact;
     heroArt.forEach(m => { m.material.visible = now.burn < 1.05; }); // fully burnt: skip drawing
   };
+  // Still views change out of sight: the picture fades out, the scene moves on, it fades back in.
+  let current, fading;
+  const showView = () => {
+    const before = current, place = () => show(current && hero.state.keys[current - 1].at);
+    current = viewAt(scrollY, page);
+    if (current === before || !live) return place();
+    canvas.classList.remove('is-live');
+    overlay.style.opacity = 0;
+    clearTimeout(fading);
+    fading = setTimeout(() => { place(); hero.renderOnce(); canvas.classList.add('is-live'); }, 300); // styles.css fades as long
+  };
+  const onScroll = still ? showView : () => show(Math.max(0, scrollY));
   const measure = () => {
     const top = id => $(id).getBoundingClientRect().top + scrollY, view = stage.offsetHeight;
     page = { view, heroEnd: heroEl.offsetHeight - view, max: document.documentElement.scrollHeight - view, work: top('work'), about: top('about'), contact: top('contact') };
@@ -73,12 +86,12 @@ export async function startHero() {
   hero.resize(canvas.clientWidth, canvas.clientHeight);
   measure();
   new ResizeObserver(measure).observe(document.querySelector('main')); // fonts and pictures move the sections as they load
-  followViewer(hero.setEye);
+  if (!still) followViewer(hero.setEye);
 
   // The set only shows further down, and working out its shapes takes a while. That starts now, while
   // the pictures download; once they are in it holds until the hero's opening has mostly played.
   let hold;
-  const set = createWorld(scene, { isMobile, pause: async () => { await hold; await breathe(); } });
+  const set = createWorld(scene, { isMobile, still, pause: async () => { await hold; await breathe(); } });
   set.catch(() => {}); // addSet reports it
 
   // Hands pictures and shaders to the graphics card ahead of their first frame, one at a time.
@@ -86,22 +99,25 @@ export async function startHero() {
     const maps = new Set();
     root.traverse(o => { if (o.material?.map) maps.add(o.material.map); });
     for (const map of maps) { renderer.initTexture(map); await breathe(); }
-    await renderer.compileAsync(root, camera, scene);
+    await Promise.race([renderer.compileAsync(root, camera, scene), sleep(5000)]); // go on even if the graphics driver never reports back
   };
   await hero.ready;
   let opened;
   hold = new Promise(r => { opened = r; });
   await prepare(scene);
 
-  // Render whenever the tab is visible: the canvas is the backdrop of every section.
-  const sync = () => (document.hidden ? hero.stop() : hero.start());
+  // Render whenever the tab is visible: the canvas is the backdrop of every section. Still views are
+  // drawn once each, and again when something in them changed.
+  const sync = () => (document.hidden ? hero.stop() : still ? hero.renderOnce() : hero.start());
   document.addEventListener('visibilitychange', sync);
   sync();
   hero.renderOnce();
   canvas.classList.add('is-live'); // fades in over the still backdrop (styles.css)
+  live = true;
+  if (still) setTimeout(() => { $('backdrop').style.background = 'none'; }, 1000); // from now on views change through black
   // A lost graphics context comes back by itself (three.js restores it); show the still until then.
   canvas.addEventListener('webglcontextlost', () => canvas.classList.remove('is-live'));
-  canvas.addEventListener('webglcontextrestored', () => canvas.classList.add('is-live'));
+  canvas.addEventListener('webglcontextrestored', () => { sync(); canvas.classList.add('is-live'); });
   new ResizeObserver(() => {
     if (canvas.clientWidth === hero.state.w && canvas.clientHeight === hero.state.h) return;
     hero.resize(canvas.clientWidth, canvas.clientHeight);
@@ -114,14 +130,18 @@ export async function startHero() {
     opened();
     const world = await set;
     await prepare(world.root);
-    const warm = warmUp(renderer, scene, world.root);
-    hero.use(warm);
-    await warm.finished;
+    if (!still) {
+      const warm = warmUp(renderer, scene, world.root);
+      hero.use(warm);
+      await warm.finished;
+    }
     hero.use(world);
+    if (still) hero.renderOnce();
     const portrait = createContactPortrait(camera, await loadArt('/art/portrait-contact.webp'), burnIn);
     await prepare(camera);
     hero.use(portrait);
-    hero.keepUp();
+    if (still) hero.renderOnce();
+    else hero.keepUp();
   };
   addSet().catch(err => console.warn('Part of the 3D scene is missing', err)); // the painting behind it still shows
 }

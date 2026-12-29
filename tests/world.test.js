@@ -40,3 +40,10 @@ describe('in scroll order', () => {
     expect(ink()).toBeCloseTo(1.1);
   });
 });
+
+test('with animations off the set is there in full from its first picture', async () => {
+  const quiet = await createWorld(new Scene(), { isMobile: true, still: true }), shader = { uniforms: {}, vertexShader: '', fragmentShader: '' };
+  quiet.root.children[0].material.onBeforeCompile(shader);
+  quiet.update(0.016, { progress: 1 });
+  expect(shader.uniforms.reveal.value).toBeCloseTo(1.1);
+});

@@ -420,7 +420,7 @@ function yukimi() {
 
 // Building it takes a noticeable while on a phone, so `pause` is awaited between parts: the page
 // gets to respond (and draw the hero) in the gaps.
-export async function createWorld(scene, { isMobile = false, pause = () => {} } = {}) {
+export async function createWorld(scene, { isMobile = false, still = false, pause = () => {} } = {}) {
   const R = rng(7);
   const root = new THREE.Group();
   root.position.y = GROUND;
@@ -736,7 +736,7 @@ export async function createWorld(scene, { isMobile = false, pause = () => {} } 
   const fill = new THREE.HemisphereLight('#fff1d6', '#5a3a2a', 1.3);
   scene.add(root, key, rim, fill);
 
-  let shown = -1, time = 0, grown = 0;
+  let shown = -1, time = 0, grown = still ? 1 : 0;
   const glow = new THREE.Color();
   return {
     root,
